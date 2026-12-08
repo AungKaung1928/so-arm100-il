@@ -1,4 +1,5 @@
 """README.md headline table and first sentence match the saved JSONs (DETAILS.md has its own tests)."""
+import ast
 import json
 import os
 
@@ -15,6 +16,19 @@ def _ms(r):
     return f"{r['success_rate']:.2f} ± {r['success_std']:.2f}"
 
 
+def _act_chunk():
+    """ACTLite's default chunk length, read from models.py by ast (no torch import)."""
+    tree = ast.parse(open(os.path.join(ROOT, "so_arm100_il", "models.py")).read())
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "ACTLite")
+    init = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "__init__")
+    a = init.args
+    return dict(zip([x.arg for x in a.args[-len(a.defaults):]], [d.value for d in a.defaults]))["chunk"]
+
+
+def test_readme_how_it_works_chunk():
+    assert f"`ACTLite` (chunk of {_act_chunk()} actions)" in README
+
+
 def test_headline_table():
     expert = _load("expert_lift_bench.json")["cells"]["nominal"]
     image = _load("eval_bc_image_lift.json")["results"]["nominal"]
@@ -24,7 +38,7 @@ def test_headline_table():
         f"| scripted expert (bench ceiling) | true cube pose | IK waypoints | {_ms(expert)} |",
         f"| BC, `ImagePolicy` | image + proprio | 1 action | {_ms(image)} |",
         f"| DAgger, `ImagePolicy` | image + proprio, + 100 relabelled rollouts | 1 action | {_ms(dagger)} |",
-        f"| BC, `ACTLite` | image + proprio | chunk of 20 actions | {_ms(act)} |",
+        f"| BC, `ACTLite` | image + proprio | chunk of {_act_chunk()} actions | {_ms(act)} |",
     ):
         assert row in README, row
 
