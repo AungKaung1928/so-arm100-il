@@ -102,3 +102,13 @@ def test_transfer_key_point_matches_json():
     s = (f"laggy costs {cost(act, 'laggy'):.2f} and weak {cost(act, 'weak'):.2f} where the expert loses at most "
          f"{exp_loss:.2f}, the 9 mm cube costs ACT {cost(act, 'small'):.2f} against the expert's {cost(exp, 'small'):.2f}")
     assert s in FLAT, s
+
+
+def test_dagger_key_point_matches_json():
+    bc = _load("eval_bc_image_lift.json")["results"]["nominal"]
+    dg = _load("dagger_image_lift.json")["final"]
+    above = sum(s > max(bc["per_seed"]) for s in dg["per_seed"])
+    words = {3: "three", 4: "four", 5: "five"}
+    s = (f"{bc['success_rate']:.2f} → {dg['success_rate']:.2f}, {words.get(above, above)} of "
+         f"{words[len(dg['per_seed'])]} seeds above BC's best seed")
+    assert s in FLAT, s
