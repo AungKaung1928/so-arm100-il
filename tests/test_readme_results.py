@@ -93,3 +93,12 @@ def test_record_demos_row_matches_recording_log():
     t = r["tasks"]["lift:red"]
     assert (f"| `scripts/record_demos.py` | demonstrations kept | {t['kept']} of {t['attempts']} ({t['kept'] / t['attempts']:.2f}) | "
             f"{t['frames']:,} frames at 20 Hz, {r['wall_s']:.0f} s wall |") in README
+
+
+def test_transfer_key_point_matches_json():
+    act, exp = _load("eval_bc_act_lift.json")["results"], _load("expert_lift_bench.json")["cells"]
+    cost = lambda d, p: d["nominal"]["success_rate"] - d[p]["success_rate"]
+    exp_loss = max(cost(exp, p) for p in ("laggy", "weak"))
+    s = (f"laggy costs {cost(act, 'laggy'):.2f} and weak {cost(act, 'weak'):.2f} where the expert loses at most "
+         f"{exp_loss:.2f}, the 9 mm cube costs ACT {cost(act, 'small'):.2f} against the expert's {cost(exp, 'small'):.2f}")
+    assert s in FLAT, s
