@@ -96,3 +96,18 @@ def test_key_points_scaling_numbers_match_saved_runs():
     hi, lo = " / ".join(f"{x:.2f}" for x in top[:3]), " / ".join(f"{x:.2f}" for x in top[3:])
     assert f"six seeds split into {hi} and {lo} with nothing between" in text, (hi, lo)
     assert f"split into two groups: {hi.replace(' /', ',')} and {lo.replace(' /', ',')}, with nothing between {top[3]:.2f} and {top[2]:.2f}" in text
+
+
+def test_val_l1_orders_seed_groups_at_200_not_50():
+    text = " ".join(open(os.path.join(ROOT, "docs", "DETAILS.md")).read().split())
+    rows = _saved("act")["rows"]
+
+    def ordered(n):
+        r = sorted((x for x in rows if x["size"] == n), key=lambda x: -x["success"])
+        return max(x["val_l1"] for x in r[:3]) < min(x["val_l1"] for x in r[3:])
+
+    assert ordered(200) and not ordered(50)
+    r50 = sorted((x for x in rows if x["size"] == 50), key=lambda x: x["seed"])[:3]
+    s = (" / ".join(f"{x['val_l1']:.3f}" for x in r50) + " against success "
+         + " / ".join(f"{x['success']:.2f}" for x in r50))
+    assert f"ordered the two groups at 200 episodes but not at 50 (L1 {s})" in text, s
