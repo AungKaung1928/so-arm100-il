@@ -78,3 +78,21 @@ def test_results_summary_rows_match_saved_runs():
         assert row in readme, row
         if kind != "state":
             assert f"{row} {s['n']} training seeds × {_saved(kind)['args']['eval_n']} ep" in readme, kind
+
+
+def test_key_points_scaling_numbers_match_saved_runs():
+    text = " ".join(open(os.path.join(ROOT, "docs", "DETAILS.md")).read().split())
+    img, act = _saved("image"), _saved("act")
+    l1 = {n: sum(r["val_l1"] for r in img["rows"] if r["size"] == n) / sum(r["size"] == n for r in img["rows"])
+          for n in (10, 200)}
+    means = [s["mean"] for s in img["summary"]]
+    s = (f"falls fivefold from 10 to 200 episodes ({l1[10]:.3f} to {l1[200]:.3f}) "
+         f"while its success stays between {min(means):.2f} and {max(means):.2f}")
+    assert s in text, s
+    climb = ", ".join(f"{x['mean']:.2f}" for x in act["summary"])
+    assert f"ACT's mean climbs {climb} and has not levelled off" in text, climb
+    top = sorted((r["success"] for r in act["rows"] if r["size"] == 200), reverse=True)
+    assert len(top) == 6
+    hi, lo = " / ".join(f"{x:.2f}" for x in top[:3]), " / ".join(f"{x:.2f}" for x in top[3:])
+    assert f"six seeds split into {hi} and {lo} with nothing between" in text, (hi, lo)
+    assert f"split into two groups: {hi.replace(' /', ',')} and {lo.replace(' /', ',')}, with nothing between {top[3]:.2f} and {top[2]:.2f}" in text
