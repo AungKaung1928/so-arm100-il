@@ -111,3 +111,18 @@ def test_val_l1_orders_seed_groups_at_200_not_50():
     s = (" / ".join(f"{x['val_l1']:.3f}" for x in r50) + " against success "
          + " / ".join(f"{x['success']:.2f}" for x in r50))
     assert f"ordered the two groups at 200 episodes but not at 50 (L1 {s})" in text, s
+
+
+def test_scaling_story_paragraph_matches_saved_runs():
+    text = " ".join(open(os.path.join(ROOT, "docs", "DETAILS.md")).read().split())
+    img = {s["size"]: s for s in _saved("image")["summary"]}
+    act = {s["size"]: s for s in _saved("act")["summary"]}
+    bc = json.load(open(os.path.join(ROOT, "runs", "eval_bc_image_lift.json")))["results"]["nominal"]
+    s = (f"The 200-episode cell ({img[200]['mean']:.2f} ± {img[200]['std']:.2f}) agrees with the 100 × 5 "
+         f"evaluation of the 30-epoch model ({bc['success_rate']:.2f} ± {bc['success_std']:.2f})")
+    assert s in text, s
+    rise = ", ".join(f"{act[n]['mean']:.2f}" for n in (10, 25, 50, 100, 200))
+    assert f"The mean rises {rise}." in text, rise
+    s3 = {r["size"]: r["success"] for r in _saved("act")["rows"] if r["seed"] == 3}
+    assert f"seed 3 drops from {s3[100]:.2f} to {s3[200]:.2f} between 100 and 200" in text
+    assert f"so an sd of {act[50]['std']:.2f} there" in text
