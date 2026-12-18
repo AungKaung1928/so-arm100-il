@@ -277,10 +277,11 @@ Mean ± std over the 5 seeds, 100 episodes each. What the table says:
   expert's own trajectory the policy's worst-joint error against the
   demonstration is 0.033 rad median, 0.18 at the 95th percentile (77 steps
   of episode 0), so the pipeline is not the problem. Closed loop, the
-  single-step policy's worst-joint error against the expert grows from
-  0.4-0.5 rad in the first 10 steps to 1.1-4.6 rad by step 60-150
-  (3 evaluation seeds, one of which still lifts): compounding error, the
-  textbook failure of behaviour cloning, measured. Rechecked 2026-09-30.
+  single-step policy's worst-joint error against the expert's own run from
+  the same reset grows from 0.11-0.28 rad (mean of the first 10 steps) to
+  0.87-3.73 rad (max over steps 60-150), 3 evaluation seeds
+  (`scripts/compounding_error.py`, `runs/compounding_error.json`):
+  compounding error, the textbook failure of behaviour cloning, measured.
 - **ACT transfers, with two real losses.** Heavy and noisy stay within noise
   of nominal. Laggy costs 0.12 and weak 0.06, where the expert loses at most
   0.01. The small cube costs ACT 0.39 against the expert's 0.20; a smaller

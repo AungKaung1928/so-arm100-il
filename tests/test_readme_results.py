@@ -112,3 +112,13 @@ def test_dagger_key_point_matches_json():
     s = (f"{bc['success_rate']:.2f} → {dg['success_rate']:.2f}, {words.get(above, above)} of "
          f"{words[len(dg['per_seed'])]} seeds above BC's best seed")
     assert s in FLAT, s
+
+
+def test_compounding_error_sentence():
+    d = _load("compounding_error.json")["seeds"]
+    early = [sum(v["err"][:10]) / 10 for v in d.values()]
+    late = [max(v["err"][60:150]) for v in d.values()]
+    text = " ".join(README.split())
+    assert f"grows from {min(early):.2f}-{max(early):.2f} rad (mean of the first 10 steps)" in text
+    assert f"to {min(late):.2f}-{max(late):.2f} rad (max over steps 60-150), {len(d)} evaluation seeds" in text
+    assert min(late) > 3 * max(early)   # the claim: error compounds
