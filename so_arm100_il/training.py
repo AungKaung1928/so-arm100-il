@@ -20,8 +20,8 @@ from .models import build, masked_l1, count_params
 
 
 def train(episodes, kind, epochs=20, batch_size=64, lr=1e-3, seed=0, chunk=20,
-          val_frac=0.2, model_kwargs=None, log=print, init_model=None, threads=None):
-    """Train `kind` on `episodes`; returns (model, stats, history)."""
+          val_frac=0.2, model_kwargs=None, log=print, init_model=None, threads=None, device="cpu"):
+    """Train `kind` on `episodes`; returns (model, stats, history), the model on the CPU."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     if threads:
@@ -35,6 +35,7 @@ def train(episodes, kind, epochs=20, batch_size=64, lr=1e-3, seed=0, chunk=20,
         kw.setdefault("chunk", chunk)
     model = init_model if init_model is not None else build(kind, **kw)
     model.init_kwargs = kw
+    model.to(device)
     k = model.chunk
     with_img = model.needs_image
     ds_tr = FrameDataset(tr, stats, chunk=k, with_images=with_img)
@@ -50,7 +51,8 @@ def train(episodes, kind, epochs=20, batch_size=64, lr=1e-3, seed=0, chunk=20,
     for ep in range(1, epochs + 1):
         model.train()
         t0, n, tot = time.perf_counter(), 0, 0.0
-        for s, img, a, m in dl:
+        for batch in dl:
+            s, img, a, m = (x.to(device) for x in batch)
             pred = model(s, img if with_img else None)
             loss = masked_l1(pred, a, m)
             opt.zero_grad(set_to_none=True)
@@ -71,7 +73,7 @@ def train(episodes, kind, epochs=20, batch_size=64, lr=1e-3, seed=0, chunk=20,
             warn = "   <- throughput down >20%: throttling or another process on the box"
         log(f"  epoch {ep:3d}  train L1 {row['train_l1']:.4f}  val L1 {va_l1:.4f}  "
             f"{rate:7.0f} frames/s{warn}")
-    model.eval()
+    model.to("cpu").eval()
     return model, stats, history
 
 
@@ -79,8 +81,9 @@ def train(episodes, kind, epochs=20, batch_size=64, lr=1e-3, seed=0, chunk=20,
 def evaluate_l1(model, ds, with_img, batch_size=256):
     model.eval()
     tot, n = 0.0, 0
+    device = next(model.parameters()).device
     for i in range(0, len(ds), batch_size):
-        s, img, a, m = ds[i:i + batch_size]
+        s, img, a, m = (x.to(device) for x in ds[i:i + batch_size])
         pred = model(s, img if with_img else None)
         tot += masked_l1(pred, a, m).item() * s.shape[0]
         n += s.shape[0]
