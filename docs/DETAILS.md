@@ -219,6 +219,19 @@ At the 20 Hz control rate one step is 50 ms, so every backend is far inside the 
 ONNX Runtime is 2.5x faster than PyTorch at this size. For the 450M-parameter SmolVLA
 on the same CPU, one chunk takes seconds (so-arm100-vla, edge section).
 
+One control step through `LearnedPolicy.act` (normalisation, forward pass, ensembling), PyTorch,
+2 threads, batch 1, n = 2,000 (`scripts/policy_latency.py` → `runs/policy_latency.json`, 2026-12-23):
+
+| policy | parameters | mean / p50 / p99 per step |
+|---|---|---|
+| `StateMLP` (fresh init) | 71,430 | 0.039 / 0.037 / 0.094 ms |
+| `ImagePolicy` | 104,359 | 0.510 / 0.476 / 1.108 ms |
+| `ACTLite` | 695,207 | 1.315 / 1.212 / 2.530 ms |
+
+Measured on battery with other jobs on the machine, and repeats moved by more than 2x, so
+read these as order of magnitude: the chunked policy costs about 1 ms more per step than the
+single-step one, against a 50 ms step.
+
 </details>
 
 <details><summary><b>DAgger and the held-out physics table</b></summary>

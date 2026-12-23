@@ -28,3 +28,20 @@ def test_speedup_and_setup_match_json():
     assert f"(n = {RUN['n']:,} each)" in flat
     v = RUN["versions"]
     assert f"torch {v['torch'].split('+')[0]}, onnxruntime {v['onnxruntime']}, openvino {v['openvino']}" in flat
+
+
+def test_policy_latency_rows_match_json():
+    run = json.load(open(os.path.join(ROOT, "runs", "policy_latency.json")))
+    lines = set(DETAILS.splitlines())
+    names = {"state": "`StateMLP` (fresh init)", "image": "`ImagePolicy`", "act": "`ACTLite`"}
+    for key, name in names.items():
+        r = run["policies"][key]
+        row = (f"| {name} | {r['params']:,} | {r['mean_ms']:.3f} / {r['p50_ms']:.3f} / "
+               f"{r['p99_ms']:.3f} ms |")
+        assert row in lines, row
+    flat = " ".join(DETAILS.split())
+    assert f"{run['threads']} threads, batch {run['batch']}, n = {run['n']:,} (" in flat
+    assert run["policies"]["state"]["weights"] == "fresh init"
+    assert run["policies"]["act"]["params"] == RUN["params"]
+    extra = run["policies"]["act"]["p50_ms"] - run["policies"]["image"]["p50_ms"]
+    assert 0.5 < extra < 1.5                      # "about 1 ms more per step"

@@ -1,0 +1,43 @@
+{
+ "command": "python scripts/policy_latency.py --threads 2 --n 2000 --out runs/policy_latency.json",
+ "n": 2000,
+ "batch": 1,
+ "threads": 2,
+ "image_hw": [
+  96,
+  128
+ ],
+ "torch": "2.11.0+cpu",
+ "cpu": "Intel(R) Core(TM) Ultra 5 225H",
+ "timed": "LearnedPolicy.act(obs)",
+ "policies": {
+  "state": {
+   "weights": "fresh init",
+   "params": 71430,
+   "chunk": 1,
+   "mean_ms": 0.03876616600160787,
+   "p50_ms": 0.03693249999514592,
+   "p99_ms": 0.09395789998279723,
+   "max_ms": 0.44903000002705085
+  },
+  "image": {
+   "weights": "runs/bc_image_lift.pt",
+   "params": 104359,
+   "chunk": 1,
+   "mean_ms": 0.5095051860007516,
+   "p50_ms": 0.47580700004346,
+   "p99_ms": 1.1076401999866903,
+   "max_ms": 3.249376999974629
+  },
+  "act": {
+   "weights": "runs/bc_act_lift.pt",
+   "params": 695207,
+   "chunk": 20,
+   "mean_ms": 1.3145638735005036,
+   "p50_ms": 1.2117774999751418,
+   "p99_ms": 2.5300693699318795,
+   "max_ms": 6.809838999970452
+  }
+ },
+ "wall_s": 3.8457530470000165
+}
