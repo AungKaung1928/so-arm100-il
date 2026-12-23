@@ -13,6 +13,7 @@ COPY pyproject.toml README.md LICENSE requirements.txt ./
 COPY so_arm100_il ./so_arm100_il
 COPY tests ./tests
 COPY scripts ./scripts
+COPY kaggle ./kaggle
 COPY train_bc.py dagger.py eval_policy.py scaling.py verify.sh ./
 
 RUN pip install --no-cache-dir torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple \
