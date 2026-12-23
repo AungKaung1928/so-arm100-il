@@ -44,7 +44,10 @@ uv pip -q install -p /kaggle/temp/venv/bin/python -r /kaggle/temp/req.txt""",
 def gl(backend):
     r = subprocess.run([PY, "kaggle/gl_check.py"], capture_output=True, text=True, cwd=REPO,
                        env=dict(os.environ, MUJOCO_GL=backend, PYOPENGL_PLATFORM=backend))
-    return r.stdout.strip() if r.returncode == 0 else None
+    if r.returncode:
+        print(backend, "failed:", r.stderr[-600:])
+        return None
+    return r.stdout.strip()
 BACKEND = "egl"
 if gl(BACKEND) is None:
     subprocess.run("apt-get -qq update && apt-get -qq install -y libegl1 libgl1 libosmesa6 > /dev/null", shell=True, check=True)
