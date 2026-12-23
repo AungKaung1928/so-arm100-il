@@ -199,8 +199,8 @@ What the curve says:
   scale. The 200-episode cell (0.05 ± 0.06) agrees with the 100 × 4
   evaluation of the 30-epoch model (0.06 ± 0.01).
 - **ACT's mean climbs and has not levelled off at 200.** The mean rises
-  0.08, 0.24, 0.30, 0.41, 0.51 (on demonstration scenes; 0.38 at 200 on
-  fresh ones). Seeds 0 and 2 improve at every step; seed
+  0.08, 0.24, 0.30, 0.41, 0.51. That is on demonstration scenes; on
+  fresh ones the 200 point is 0.38. Seeds 0 and 2 improve at every step; seed
   3 drops from 0.22 to 0.12 between 100 and 200. Where the mean stops is
   past the largest size measured.
 - **The training seed is the biggest term, bigger than the dataset size.**
