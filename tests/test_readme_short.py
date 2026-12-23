@@ -16,7 +16,7 @@ def test_short_rows_are_copies():
 
 
 def test_short_seed_span_in_details():
-    assert "spans 0.12 to 0.92 across 6 training seeds" in " ".join(SHORT.split())
+    assert "score 0.12 to 0.92, mean 0.51, on the demonstrations' own scenes" in " ".join(SHORT.split())
     assert "seeds 0.92 / 0.82 / 0.76 vs 0.24 / 0.18 / 0.12" in DETAILS
 
 

@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 
+import numpy as np
 import pytest
 
 from _fresh import ms
@@ -140,3 +141,21 @@ def test_figure_goes_next_to_out_and_leaves_the_committed_one_alone():
     assert scaling.figure_path("state", "") == "out/scaling_state.png"
     assert scaling.figure_path("state", "", smoke=True) == "out/scaling_state_smoke.png"
     assert scaling.figure_path("state", "runs/trial/x.json") == "runs/trial/x.png"
+
+
+def test_same_networks_on_fresh_scenes():
+    old = {r["seed"]: r for r in _saved("act")["rows"] if r["size"] == 200}
+    with open(os.path.join(ROOT, "runs", "scaling_act_fresh.json")) as f:
+        d = json.load(f)
+    new = {r["seed"]: r for r in d["rows"]}
+    assert sorted(new) == sorted(old) == list(range(6)) and d["args"]["first_eval_seed"] == 1
+    text = open(os.path.join(ROOT, "docs", "DETAILS.md")).read()
+    for s, r in new.items():
+        assert r["val_l1"] == old[s]["val_l1"]          # same training, so only the scenes differ
+        a, b = old[s]["success"], r["success"]
+        assert f"| {s} | {a:.2f} | {b:.2f} | {b - a:+.2f} |" in text
+    a, b = ([r["success"] for r in x.values()] for x in (old, new))
+    assert (f"| mean ± sd | {np.mean(a):.2f} ± {np.std(a, ddof=1):.2f} | {np.mean(b):.2f} ± {np.std(b, ddof=1):.2f} | "
+            f"{np.mean(b) - np.mean(a):+.2f} |") in text
+    readme = open(os.path.join(ROOT, "README.md")).read()
+    assert f"spans {min(b):.2f} to {max(b):.2f} across 6 training seeds on fresh scenes, mean {np.mean(b):.2f}" in readme

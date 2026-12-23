@@ -1,0 +1,88 @@
+{
+  "args": {
+    "root": "data/lift_red",
+    "repo_id": "local/so_arm100_lift_red",
+    "task": "lift:red",
+    "model": "act",
+    "sizes": [
+      200
+    ],
+    "seeds": 6,
+    "epochs": 20,
+    "eval_n": 50,
+    "eval_seeds": 1,
+    "first_eval_seed": 1,
+    "threads": 4,
+    "image_h": 96,
+    "image_w": 128,
+    "out": "runs/scaling_act_fresh.json",
+    "smoke": false
+  },
+  "rows": [
+    {
+      "size": 200,
+      "seed": 0,
+      "success": 0.58,
+      "val_l1": 0.12613579841993622,
+      "train_l1": 0.07017002940239914,
+      "first_eval_seed": 1,
+      "wall_s": 634.1506051390024
+    },
+    {
+      "size": 200,
+      "seed": 1,
+      "success": 0.32,
+      "val_l1": 0.15414724050852646,
+      "train_l1": 0.0839585804152381,
+      "first_eval_seed": 1,
+      "wall_s": 618.1714768579986
+    },
+    {
+      "size": 200,
+      "seed": 2,
+      "success": 0.6,
+      "val_l1": 0.13822037597625225,
+      "train_l1": 0.0669738369142629,
+      "first_eval_seed": 1,
+      "wall_s": 551.4248615460019
+    },
+    {
+      "size": 200,
+      "seed": 3,
+      "success": 0.08,
+      "val_l1": 0.16835617987122975,
+      "train_l1": 0.0790411674758757,
+      "first_eval_seed": 1,
+      "wall_s": 1198.880712137001
+    },
+    {
+      "size": 200,
+      "seed": 4,
+      "success": 0.58,
+      "val_l1": 0.14917759879501358,
+      "train_l1": 0.06687782539663786,
+      "first_eval_seed": 1,
+      "wall_s": 538.0278620050012
+    },
+    {
+      "size": 200,
+      "seed": 5,
+      "success": 0.14,
+      "val_l1": 0.16213090738418695,
+      "train_l1": 0.08840081235074687,
+      "first_eval_seed": 1,
+      "wall_s": 532.3452162149988
+    }
+  ],
+  "summary": [
+    {
+      "size": 200,
+      "mean": 0.38333333333333336,
+      "std": 0.23644590642822863,
+      "n": 6
+    }
+  ],
+  "so_arm100_sim": "0.1.0",
+  "model_commit": "822c2d8f877dd166c5b7d3c9f7e3c3b6589473b7",
+  "date": "2026-12-24 02:17"
+}

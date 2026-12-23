@@ -125,7 +125,7 @@ and 3 training seeds each (6 for `act`), train on the first `size` episodes for 
 evaluate 50 episodes on one evaluation seed. **That seed was 0, whose 50 episodes
 reset to the scenes of the first demonstrations: 10 of them are among the demonstrations at
 size 10, 25 at size 25 and 48 from size 50 up. Read the curve as success on
-demonstrated scenes; it has not been re-run on fresh ones** ([Corrections](#corrections)). That is lighter than the bench
+demonstrated scenes; only `act` at size 200 has been re-run on fresh ones, below** ([Corrections](#corrections)). That is lighter than the bench
 protocol (100 × 5) and the 30 epochs of the training table above, to keep 15
 runs per model affordable on CPU. Same first episodes for every training
 seed, so seeds differ only in initialisation and shuffling; a cell is mean ±
@@ -139,6 +139,27 @@ several nights if needed. Output: `runs/scaling_act_fresh.json`. Every finished 
 their file. Until all five sizes are done no statement about the shape of the curve is made from the new rows. One
 evaluation seed of 50 episodes has a standard error of up to 0.07 per row, so single rows are not compared with
 the old ones; the 6-seed mean, range and per-seed pairs are listed.
+
+#### The same six networks on fresh scenes
+
+Size 200, run 2026-12-24 (`runs/scaling_act_fresh.json`). The final validation L1 of every seed equals that of the old run to all
+stored digits, so these are the same six networks and only the 50 evaluation scenes changed:
+
+| training seed | demonstration scenes (evaluation seed 0) | fresh scenes (evaluation seed 1) | change |
+|---|---|---|---|
+| 0 | 0.92 | 0.58 | -0.34 |
+| 1 | 0.24 | 0.32 | +0.08 |
+| 2 | 0.82 | 0.60 | -0.22 |
+| 3 | 0.12 | 0.08 | -0.04 |
+| 4 | 0.76 | 0.58 | -0.18 |
+| 5 | 0.18 | 0.14 | -0.04 |
+| mean ± sd | 0.51 ± 0.36 | 0.38 ± 0.24 | -0.12 |
+
+- The three good networks lose 0.18 to 0.34; the three weak ones barely change. The two groups remain: 0.58 to 0.60 and 0.08 to 0.32.
+- 0.92 was the score of the best network on scenes it had been trained on. On fresh scenes no 20-epoch run is above 0.60.
+- Not shown: how much of the drop is the overlap and how much is that the 50 new scenes may be harder. Each column is one set of 50
+  scenes, shared by all six networks.
+- Sizes 10 to 100 are not re-run, so the shape of the curve on fresh scenes is still open.
 
 `nice -n 10 python scaling.py --root data/lift_red --repo-id local/so_arm100_lift_red --task lift:red --model image --sizes 10 25 50 100 200 --seeds 3` → `runs/scaling_image.json`, `out/scaling_image.png`
 
@@ -178,7 +199,8 @@ What the curve says:
   scale. The 200-episode cell (0.05 ± 0.06) agrees with the 100 × 4
   evaluation of the 30-epoch model (0.06 ± 0.01).
 - **ACT's mean climbs and has not levelled off at 200.** The mean rises
-  0.08, 0.24, 0.30, 0.41, 0.51. Seeds 0 and 2 improve at every step; seed
+  0.08, 0.24, 0.30, 0.41, 0.51 (on demonstration scenes; 0.38 at 200 on
+  fresh ones). Seeds 0 and 2 improve at every step; seed
   3 drops from 0.22 to 0.12 between 100 and 200. Where the mean stops is
   past the largest size measured.
 - **The training seed is the biggest term, bigger than the dataset size.**
@@ -392,7 +414,8 @@ the same runs; the run files are unchanged and still hold all five.
 
 `noisy` was called within noise of nominal for `ACTLite`; on seeds 1 to 4 it costs 0.07. The scaling curve used
 seed 0 only: 10, 25, 48, 48 and 48 of its 50 scenes are among the first 10, 25, 50, 100 and 200 demonstrations, so it
-shows success on demonstrated scenes and part of the rise up to 50 may be that overlap growing. It has not been re-run.
+shows success on demonstrated scenes and part of the rise up to 50 may be that overlap growing. For `ACTLite` size 200 was re-run on fresh scenes on 2026-12-24
+([comparison](#the-same-six-networks-on-fresh-scenes)); the other cells were not.
 `eval_policy.py`, `scaling.py` and `dagger.py` now start at evaluation seed 1.
 
 **2026-12-23, other claims.** "Chunking is the whole difference" was not supported: the two networks differ in size and
