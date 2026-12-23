@@ -132,6 +132,14 @@ seed, so seeds differ only in initialisation and shuffling; a cell is mean ±
 sd over the training seeds, so its spread is training variance, not
 evaluation noise (at 50 episodes one success is 0.02).
 
+**Plan for the re-run on fresh scenes, written 2026-12-24 before it starts.** Same command, training seeds and data; only
+the evaluation seed changes from 0 to 1, whose 50 scenes are not among the demonstrations. `act` first, size 200
+first (6 training seeds, about an hour), because that cell is the one quoted elsewhere; then 100, 50, 25 and 10, over
+several nights if needed. Output: `runs/scaling_act_fresh.json`. Every finished row is reported and the old rows stay in
+their file. Until all five sizes are done no statement about the shape of the curve is made from the new rows. One
+evaluation seed of 50 episodes has a standard error of up to 0.07 per row, so single rows are not compared with
+the old ones; the 6-seed mean, range and per-seed pairs are listed.
+
 `nice -n 10 python scaling.py --root data/lift_red --repo-id local/so_arm100_lift_red --task lift:red --model image --sizes 10 25 50 100 200 --seeds 3` → `runs/scaling_image.json`, `out/scaling_image.png`
 
 | episodes | `state` | `image` | `act` |
