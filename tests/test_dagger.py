@@ -59,3 +59,58 @@ def test_images_are_recorded_when_the_env_has_them():
     ep, _, _ = shadow_rollout(env, None, beta=1.0, rng=np.random.default_rng(0), seed=1)
     assert ep.image.shape == (3, 3, 24, 32) and ep.image.dtype == np.uint8
     env.close()
+
+
+class Chunked:
+    """A learner with the real run-time state of a chunked policy: one
+    TemporalEnsembler step per act(). Its chunk says 'hold'."""
+    def __init__(self, chunk=5):
+        from so_arm100_il.models import TemporalEnsembler
+        self.ens = TemporalEnsembler(chunk)
+
+    def reset(self):
+        self.ens.reset()
+
+    def act(self, obs):
+        import torch
+        self.ens.step(torch.zeros(self.ens.chunk, 6))
+        return obs["state"][:6]
+
+
+def test_mixed_rollout_keeps_a_chunked_learner_in_step_with_the_env():
+    """With 0 < beta < 1 the expert executes some steps. The learner's ensembler
+    must still advance on those, or its overlapping chunks are read at the wrong
+    offset for the rest of the episode."""
+    env = ArmEnv("lift:red", obs_mode="proprio", action_mode="absolute", seed=0, episode_steps=20)
+    learner = Chunked()
+    ep, _, n_exp = shadow_rollout(env, learner, beta=0.5, rng=np.random.default_rng(0), seed=3,
+                                  expert=ScriptedExpert(env))
+    assert 0 < n_exp < len(ep)                 # a real mixture, both drove
+    assert learner.ens.t == len(ep) == 20      # one ensembler step per env step
+    # a second episode starts the clock again
+    shadow_rollout(env, learner, beta=0.5, rng=np.random.default_rng(1), seed=4,
+                   expert=ScriptedExpert(env))
+    assert learner.ens.t == 20
+
+
+def test_querying_the_learner_every_step_does_not_change_who_drives():
+    """The expert/learner draw is one rng.random() per step whatever the learner
+    does, so a stateless learner gets the same mixture and the same labels."""
+    env = ArmEnv("lift:red", obs_mode="proprio", action_mode="absolute", seed=0, episode_steps=15)
+    out = [shadow_rollout(env, Zero(), beta=0.5, rng=np.random.default_rng(5), seed=9,
+                          expert=ScriptedExpert(env)) for _ in range(2)]
+    assert out[0][2] == out[1][2] == int((np.random.default_rng(5).random(15) < 0.5).sum())
+    assert np.array_equal(out[0][0].action, out[1][0].action)
+    assert np.array_equal(out[0][0].state, out[1][0].state)
+
+
+def test_saved_dagger_run_follows_the_beta_schedule_and_only_grows():
+    """dagger.py: beta_i = beta0 * decay^i, and the aggregate never drops data."""
+    import json, os
+    d = json.load(open(os.path.join(os.path.dirname(__file__), "..", "runs", "dagger_image_lift.json")))
+    a, iters = d["args"], d["iters"]
+    assert len(iters) == a["iters"]
+    for i, row in enumerate(iters):
+        assert row["iter"] == i and abs(row["beta"] - a["beta0"] * a["beta_decay"] ** i) < 1e-12
+    frames = [row["frames_total"] for row in iters]
+    assert all(b > c for b, c in zip(frames[1:], frames))

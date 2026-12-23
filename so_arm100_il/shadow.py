@@ -29,11 +29,16 @@ def shadow_rollout(env, learner, beta, rng, seed, expert=None, instruction=""):
     n_expert = 0
     while True:
         label = expert.act()                        # the oracle's answer at this state
+        # The learner is queried at every step, also when the expert's action is the
+        # one executed: a chunked learner keeps a TemporalEnsembler whose clock
+        # advances once per act(), and skipping calls would leave it behind the env
+        # and make it read stale chunks at the wrong offset.
+        own = learner.act(obs) if learner is not None else None
         if learner is None or rng.random() < beta:
             a = label
             n_expert += 1
         else:
-            a = learner.act(obs)
+            a = own
         states.append(np.asarray(obs["state"], np.float32))
         if "image" in obs:
             images.append(np.ascontiguousarray(obs["image"].transpose(2, 0, 1)))
