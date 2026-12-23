@@ -123,8 +123,36 @@ def test_compounding_error_sentence():
     assert f"to {min(late):.2f}-{max(late):.2f} rad (max over steps 60-150), {len(d)} evaluation seeds" in text
     assert (f"grows from {min(early):.2f}-{max(early):.2f} rad in the first 10 steps to "
             f"{min(late):.2f}-{max(late):.2f} rad by step 60-150") in text        # Key points
-    assert late[list(d).index("0")] == min(late)   # the demonstration scene gives the smallest late error
     assert min(late) > 3 * max(early)   # the claim: error compounds
+    act = _load("compounding_error_act.json")["seeds"]
+    assert list(act) == list(d) == ["1", "2", "3"]
+    early = [sum(v["err"][:10]) / 10 for v in act.values()]
+    late = [max(v["err"][60:150]) for v in act.values()]
+    assert f"grows from {min(early):.2f}-{max(early):.2f} to {min(late):.2f}-{max(late):.2f} rad" in text
+
+
+def test_chunk_ablation_table_and_rule():
+    rows = {(r["chunk"], r["train_seed"]): r for r in _load("chunk_ablation.json")["rows"]}
+    assert set(rows) == {(c, s) for c in (1, 20) for s in (0, 1, 2)}
+    for (c, s), r in rows.items():
+        ev = _load(f"eval_bc_act_lift_c{c}_s{s}.json")["results"]["nominal"]
+        assert (r["success"], r["per_eval_seed"]) == (ev["success_rate"], ev["per_seed"])
+    diffs = []
+    for s in (0, 1, 2):
+        a, b = rows[1, s], rows[20, s]
+        p, q = a["success"], b["success"]
+        two_se = 2 * ((p * (1 - p) + q * (1 - q)) / 100) ** 0.5
+        diffs.append(q - p)
+        assert q - p > two_se                                       # the decision rule
+        assert a["val_l1_first_step"] < b["val_l1_first_step"]      # "points the wrong way"
+        assert (f"| {s} | {p:.2f} | {q:.2f} | {q - p:.2f} | {two_se:.2f} | {a['val_l1_first_step']:.3f} | "
+                f"{b['val_l1_first_step']:.3f} |") in README
+    m = {c: sum(rows[c, s]["success"] for s in (0, 1, 2)) / 3 for c in (1, 20)}
+    assert f"| mean | {m[1]:.2f} | {m[20]:.2f} | {m[20] - m[1]:.2f} |" in README
+    assert f"{m[20] - m[1]:.2f}, with a range of {min(diffs):.2f} to {max(diffs):.2f} over three" in FLAT
+    demo = [_load(f"eval_bc_act_lift_c20_s{s}_demo_scenes.json")["results"]["nominal"]["success_rate"] for s in (0, 1, 2)]
+    assert f"score {demo[0]:.2f}, {demo[1]:.2f} and {demo[2]:.2f}, each higher" in FLAT
+    assert all(x > rows[20, s]["success"] for s, x in enumerate(demo))
 
 
 def test_corrections_overlap_and_before_after_table():

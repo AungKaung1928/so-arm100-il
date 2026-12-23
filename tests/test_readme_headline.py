@@ -49,22 +49,29 @@ def test_first_sentence():
             f"cloning reaches {image:.2f} and DAgger {dagger:.2f}") in FLAT
 
 
-def test_training_variability_reads_the_two_retrained_runs():
+def test_training_variability_reads_the_retrained_runs():
     published = _load("bc_act_lift.json")
-    runs, evals = zip(*((_load(f"bc_act_lift_c20_s{s}.json"),
-                         _load(f"eval_bc_act_lift_c20_s{s}.json")["results"]["nominal"]) for s in (0, 1)))
-    for s, (run, ev) in enumerate(zip(runs, evals)):
-        differs = {k for k in published if published[k] != run[k]} - {"out", "history", "wall_s"}
-        assert differs - {"seed"} == {"threads"} and run["seed"] == s, differs
-        assert ev["seeds"] == [1, 2, 3, 4]
-    rate = [r["success_rate"] for r in evals]
-    r = runs[0]
-    assert (f"({r['n_episodes_used']} demonstrations, {r['epochs']} epochs, chunk {r['chunk']}): "
-            f"{rate[0]:.2f} for training seed 0 and {rate[1]:.2f} for training seed 1, each on "
-            f"{evals[0]['n_episodes']} episodes × {len(evals[0]['seeds'])} evaluation seeds. The one difference is "
-            f"{r['threads']} CPU threads instead of {published['threads']}") in FLAT
-    # "the training seed changes the result more than the evaluation seeds do"
-    assert abs(rate[0] - rate[1]) > max(max(e["per_seed"]) - min(e["per_seed"]) for e in evals)
+    mean, rates = {}, {}
+    for chunk in (1, 20):
+        evals = []
+        for s in (0, 1, 2):
+            run = _load(f"bc_act_lift_c{chunk}_s{s}.json")
+            differs = {k for k in published if published[k] != run[k]} - {"out", "history", "wall_s", "seed", "chunk"}
+            assert differs == {"threads"} and (run["seed"], run["chunk"]) == (s, chunk), differs
+            evals.append(_load(f"eval_bc_act_lift_c{chunk}_s{s}.json")["results"]["nominal"])
+            assert evals[-1]["seeds"] == [1, 2, 3, 4] and evals[-1]["n_episodes"] == 25
+        rates[chunk] = [e["success_rate"] for e in evals]
+        mean[chunk] = sum(rates[chunk]) / 3
+    a, b, c = (f"{r:.2f}" for r in rates[20])
+    assert (f"({run['n_episodes_used']} demonstrations, {run['epochs']} epochs, chunk 20): {a}, {b} and {c} for training "
+            f"seeds 0, 1 and 2, mean {mean[20]:.2f}, each on 25 episodes × 4 evaluation seeds. The one difference is "
+            f"{run['threads']} CPU threads instead of {published['threads']}") in FLAT
+    a, b, c = (f"{r:.2f}" for r in rates[1])
+    assert f"chunk 1: {a}, {b} and {c}, mean {mean[1]:.2f}. Chunking helps" in FLAT
+    # "the training seed changes the result more than the evaluation seeds do" (evals: chunk 20)
+    assert max(rates[20]) - min(rates[20]) > max(max(e["per_seed"]) - min(e["per_seed"]) for e in evals)
+    # "one of the better runs"
+    assert fresh(_load("eval_bc_act_lift.json")["results"]["nominal"])["success_rate"] > mean[20] + 0.1
 
 
 def test_correction_line():

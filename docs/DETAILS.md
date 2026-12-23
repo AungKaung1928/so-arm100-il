@@ -35,7 +35,7 @@ Same 200 demonstrations, three ways to learn from them, lift on nominal physics,
 
 ### Key points
 
-- **The chunked policy is far ahead; how much of that is chunking is being measured.** Same demonstrations, same image encoder, same L1 loss: the single-step `ImagePolicy` lifts 0.06 on nominal and `ACTLite` 0.75 (expert 0.93). `ACTLite` is also a different and larger network (695,207 parameters against 104,359), so this pair of runs does not isolate the chunk ([Chunk-length ablation](#chunk-length-ablation-decision-rule)). Closed loop, the single-step policy's worst-joint error against the expert grows from 0.11-0.28 rad in the first 10 steps to 0.87-3.73 rad by step 60-150.
+- **Chunking helps in this setup, and the training seed decides how much.** Same `ACTLite`, same demonstrations, 3 training seeds: chunk 20 lifts 0.58 on average (0.73, 0.28, 0.73), chunk 1 0.08 (0.08, 0.03, 0.13) ([ablation](#chunk-length-ablation)). The published checkpoint's 0.75 is one of the better runs. Closed loop, the single-step `ImagePolicy`'s worst-joint error against the expert grows from 0.11-0.29 rad in the first 10 steps to 1.01-3.73 rad by step 60-150.
 - **More demonstrations do not rescue single-step cloning.** The image policy's validation L1 falls fivefold from 10 to 200 episodes (0.181 to 0.036) while its success stays between 0.01 and 0.05, whereas ACT's mean climbs 0.08, 0.24, 0.30, 0.41, 0.51 and has not levelled off at 200.
 - **The training seed is a bigger term than the dataset size.** At 200 episodes ACT's six seeds split into 0.92 / 0.82 / 0.76 and 0.24 / 0.18 / 0.12 with nothing between, so the 0.75 headline is one training seed and its ± over evaluation seeds understates the real uncertainty; validation L1 ordered the two groups at 200 episodes but not at 50 (L1 0.142 / 0.190 / 0.235 against success 0.76 / 0.04 / 0.44).
 - **DAgger helps the single-step policy, but little.** 0.06 → 0.12, three of four seeds above BC's best seed (about two standard errors, one training seed each), yet the per-iteration learner success 0.05 / 0.20 / 0.10 / 0.05 / 0.05 does not climb. The two runs also differ in epochs (30 for BC, 20 per DAgger iteration) and training seed (0 and 5).
@@ -290,18 +290,19 @@ Mean ± std over evaluation seeds 1-4, 100 episodes each. What the table says:
 - **The chunked policy is far ahead.** Same demonstrations, same image
   encoder, same loss: the single-step `ImagePolicy` lifts 0.06 on nominal,
   `ACTLite` 0.75. The networks differ too (104,359 and 695,207 parameters),
-  so this table does not isolate the chunk. Replaying a recorded episode through the eval env
+  so this table does not isolate the chunk; the [ablation](#chunk-length-ablation) does. Replaying a recorded episode through the eval env
   reproduces the state to 7e-7 and the rendered frame to 2e-4, and on the
   expert's own trajectory the policy's worst-joint error against the
   demonstration is 0.033 rad median, 0.18 at the 95th percentile (77 steps
   of episode 0), so the pipeline is not the problem. Closed loop, the
   single-step policy's worst-joint error against the expert's own run from
-  the same reset grows from 0.11-0.28 rad (mean of the first 10 steps) to
-  0.87-3.73 rad (max over steps 60-150), 3 evaluation seeds
+  the same reset grows from 0.11-0.29 rad (mean of the first 10 steps) to
+  1.01-3.73 rad (max over steps 60-150), 3 evaluation seeds
   (`scripts/compounding_error.py`, `runs/compounding_error.json`):
-  the error compounds, as expected of behaviour cloning. Seed 0 is a
-  demonstration scene ([Corrections](#corrections)); it gives the smallest late
-  error of the three. The same curve for `ACTLite` was not measured.
+  the error compounds, as expected of behaviour cloning. The published `ACTLite`
+  on the same 3 scenes grows from 0.04-0.18 to 0.85-3.07 rad
+  (`runs/compounding_error_act.json`), so on 3 scenes this distance to one expert
+  run does not explain why `ACTLite` succeeds more often.
 - **ACT transfers, with three losses.** Heavy stays within noise of nominal.
   Laggy costs 0.10, on all four seeds; noisy costs 0.07, on all four; weak
   costs 0.05 with two seeds unchanged, which four seeds do not settle. The
@@ -334,7 +335,7 @@ shipped; the script's docstring has the download URL.
 
 </details>
 
-## Chunk-length ablation: decision rule
+## Chunk-length ablation
 
 `ACTLite` with chunk 1 against chunk 20: same network, 200 demonstrations, 30 epochs, training seeds
 0, 1 and 2, each scored on 25 episodes × evaluation seeds 1-4 (100 fresh scenes). A chunk of 1 has nothing to
@@ -346,6 +347,25 @@ ensemble, so the comparison is chunking together with temporal ensembling. This 
 - Otherwise the result is **not shown**, and is reported as that.
 - Every training seed is reported, with the mean over the three. The size of the effect is that mean
   difference and its range; three seeds are too few for more.
+
+Lift success, and the validation L1 of the action for the current step only (normalised units):
+
+| training seed | chunk 1 | chunk 20 | difference | 2 standard errors | first-step val L1, chunk 1 | first-step val L1, chunk 20 |
+|---|---|---|---|---|---|---|
+| 0 | 0.08 | 0.73 | 0.65 | 0.10 | 0.025 | 0.041 |
+| 1 | 0.03 | 0.28 | 0.25 | 0.10 | 0.032 | 0.050 |
+| 2 | 0.13 | 0.73 | 0.60 | 0.11 | 0.027 | 0.046 |
+| mean | 0.08 | 0.58 | 0.50 | | 0.028 | 0.046 |
+
+- **By the rule, chunking helps in this setup**: every difference is above its two standard errors. The mean difference is
+  0.50, with a range of 0.25 to 0.65 over three training seeds.
+- The chunk-20 mean of 0.58 is well below the published 0.75, which is one of the better runs. Training seed 1 gives 0.28.
+- Validation loss points the wrong way: chunk 1 predicts the current action better for every seed and lifts less.
+- Not separated: chunk 20 also trains on 20 future steps and averages overlapping chunks at run time.
+- On the demonstration scenes (evaluation seed 0, 50 episodes) the same three chunk-20 models score 0.82, 0.38 and 0.86, each
+  higher than on fresh scenes. With 50 episodes no single gap is conclusive.
+
+`scripts/chunk_ablation.py` holds the commands and writes `runs/chunk_ablation.json`.
 
 ## Corrections
 
@@ -369,7 +389,7 @@ shows success on demonstrated scenes and part of the rise up to 50 may be that o
 
 **2026-12-23, other claims.** "Chunking is the whole difference" was not supported: the two networks differ in size and
 architecture. The key points quoted compounding errors of 0.4-0.5 and 1.1-4.6 rad that no run file held; they now
-quote `runs/compounding_error.json`. `scripts/record_demos.py` failed after the documented install and the docs
+quote `runs/compounding_error.json`, measured again on evaluation seeds 1 to 3 because seed 0 is a demonstration scene. `scripts/record_demos.py` failed after the documented install and the docs
 now call the recorder as a module.
 
 ## Reproducing

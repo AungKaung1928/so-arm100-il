@@ -1,0 +1,32 @@
+{
+  "ckpt": "runs/bc_act_lift_c20_s2.pt",
+  "task": "lift:red",
+  "model": "act",
+  "episodes": 50,
+  "seeds": 1,
+  "first_seed": 0,
+  "results": {
+    "nominal": {
+      "task": "lift:red",
+      "physics": "nominal",
+      "dr": null,
+      "n_episodes": 50,
+      "seeds": [
+        0
+      ],
+      "success_rate": 0.86,
+      "success_std": 0.0,
+      "per_seed": [
+        0.86
+      ],
+      "return_mean": 8.028301919349056,
+      "steps_mean": 84.48,
+      "first_success_p50": 71.0,
+      "first_success_p90": 91.80000000000001,
+      "wall_s": 215.56581545399968,
+      "so_arm100_sim": "0.1.0",
+      "model_commit": "822c2d8f877dd166c5b7d3c9f7e3c3b6589473b7",
+      "date": "2026-12-24 00:42"
+    }
+  }
+}

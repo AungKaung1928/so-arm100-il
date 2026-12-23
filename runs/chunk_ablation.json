@@ -1,0 +1,148 @@
+{
+ "rows": [
+  {
+   "chunk": 1,
+   "train_seed": 0,
+   "params": 692775,
+   "epochs": 30,
+   "demos": 200,
+   "val_l1": 0.02463666418093746,
+   "val_l1_first_step": 0.02463666487548311,
+   "success": 0.08,
+   "per_eval_seed": [
+    0.08,
+    0.04,
+    0.12,
+    0.08
+   ],
+   "eval_seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "episodes_per_seed": 25,
+   "train_wall_s": 863.2369355149995
+  },
+  {
+   "chunk": 1,
+   "train_seed": 1,
+   "params": 692775,
+   "epochs": 30,
+   "demos": 200,
+   "val_l1": 0.032489190554806785,
+   "val_l1_first_step": 0.03248919036235637,
+   "success": 0.03,
+   "per_eval_seed": [
+    0.04,
+    0.04,
+    0.0,
+    0.04
+   ],
+   "eval_seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "episodes_per_seed": 25,
+   "train_wall_s": 710.5499100879988
+  },
+  {
+   "chunk": 1,
+   "train_seed": 2,
+   "params": 692775,
+   "epochs": 30,
+   "demos": 200,
+   "val_l1": 0.027366506884468487,
+   "val_l1_first_step": 0.027366505683942877,
+   "success": 0.13,
+   "per_eval_seed": [
+    0.12,
+    0.08,
+    0.12,
+    0.2
+   ],
+   "eval_seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "episodes_per_seed": 25,
+   "train_wall_s": 789.9445381280002
+  },
+  {
+   "chunk": 20,
+   "train_seed": 0,
+   "params": 695207,
+   "epochs": 30,
+   "demos": 200,
+   "val_l1": 0.12450901391142506,
+   "val_l1_first_step": 0.04145707130432129,
+   "success": 0.73,
+   "per_eval_seed": [
+    0.6,
+    0.76,
+    0.64,
+    0.92
+   ],
+   "eval_seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "episodes_per_seed": 25,
+   "train_wall_s": 1166.2846396650011
+  },
+  {
+   "chunk": 20,
+   "train_seed": 1,
+   "params": 695207,
+   "epochs": 30,
+   "demos": 200,
+   "val_l1": 0.14766223024338213,
+   "val_l1_first_step": 0.04951582431633254,
+   "success": 0.27999999999999997,
+   "per_eval_seed": [
+    0.32,
+    0.36,
+    0.24,
+    0.2
+   ],
+   "eval_seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "episodes_per_seed": 25,
+   "train_wall_s": 1167.0627034259996
+  },
+  {
+   "chunk": 20,
+   "train_seed": 2,
+   "params": 695207,
+   "epochs": 30,
+   "demos": 200,
+   "val_l1": 0.1497669152408,
+   "val_l1_first_step": 0.04623848492717064,
+   "success": 0.73,
+   "per_eval_seed": [
+    0.88,
+    0.64,
+    0.68,
+    0.72
+   ],
+   "eval_seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "episodes_per_seed": 25,
+   "train_wall_s": 1094.3125646169992
+  }
+ ]
+}
