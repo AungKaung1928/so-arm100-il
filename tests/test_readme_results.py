@@ -2,6 +2,8 @@
 import json
 import os
 
+from _fresh import fresh, ms as _ms
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 README = open(os.path.join(ROOT, "docs", "DETAILS.md")).read()
 FLAT = " ".join(README.split())
@@ -9,10 +11,6 @@ FLAT = " ".join(README.split())
 
 def _load(name):
     return json.load(open(os.path.join(ROOT, "runs", name)))
-
-
-def _ms(r):
-    return f"{r['success_rate']:.2f} ± {r['success_std']:.2f}"
 
 
 def test_heldout_table_matches_evals():
@@ -38,7 +36,7 @@ def test_headline_rows_match_nominal():
 
 def test_realfit_sentence():
     r = _load("eval_bc_act_lift_realfit.json")["results"]["real_fit"]
-    seeds = " / ".join(f"{s:.2f}" for s in r["per_seed"])
+    seeds = " / ".join(f"{s:.2f}" for s in fresh(r)["per_seed"])
     assert f"ACT {_ms(r)} (seeds {seeds})" in FLAT
 
 
@@ -88,25 +86,27 @@ def test_heldout_table_expert_column_matches_bench_copy():
 
 
 def test_record_demos_row_matches_recording_log():
-    """runs/recording_log_lift_red.json is record_demos.py's own log (data/lift_red/recording_log.json, copied unchanged)."""
+    """runs/recording_log_lift_red.json is the recorder's own log (data/lift_red/recording_log.json, copied unchanged)."""
     r = _load("recording_log_lift_red.json")
     t = r["tasks"]["lift:red"]
-    assert (f"| `scripts/record_demos.py` | demonstrations kept | {t['kept']} of {t['attempts']} ({t['kept'] / t['attempts']:.2f}) | "
+    assert (f"| `python -m so_arm100_sim.record` | demonstrations kept | {t['kept']} of {t['attempts']} ({t['kept'] / t['attempts']:.2f}) | "
             f"{t['frames']:,} frames at 20 Hz, {r['wall_s']:.0f} s wall |") in README
 
 
 def test_transfer_key_point_matches_json():
     act, exp = _load("eval_bc_act_lift.json")["results"], _load("expert_lift_bench.json")["cells"]
+    act = {k: fresh(r) for k, r in act.items()}
     cost = lambda d, p: d["nominal"]["success_rate"] - d[p]["success_rate"]
     exp_loss = max(cost(exp, p) for p in ("laggy", "weak"))
     s = (f"laggy costs {cost(act, 'laggy'):.2f} and weak {cost(act, 'weak'):.2f} where the expert loses at most "
-         f"{exp_loss:.2f}, the 9 mm cube costs ACT {cost(act, 'small'):.2f} against the expert's {cost(exp, 'small'):.2f}")
+         f"{exp_loss:.2f}, the 9 mm cube costs ACT {cost(act, 'small'):.2f} against the expert's {cost(exp, 'small'):.2f}, "
+         f"noisy costs {cost(act, 'noisy'):.2f} where the expert loses {cost(exp, 'noisy'):.2f}")
     assert s in FLAT, s
 
 
 def test_dagger_key_point_matches_json():
-    bc = _load("eval_bc_image_lift.json")["results"]["nominal"]
-    dg = _load("dagger_image_lift.json")["final"]
+    bc = fresh(_load("eval_bc_image_lift.json")["results"]["nominal"])
+    dg = fresh(_load("dagger_image_lift.json")["final"])
     above = sum(s > max(bc["per_seed"]) for s in dg["per_seed"])
     words = {3: "three", 4: "four", 5: "five"}
     s = (f"{bc['success_rate']:.2f} → {dg['success_rate']:.2f}, {words.get(above, above)} of "
@@ -121,4 +121,20 @@ def test_compounding_error_sentence():
     text = " ".join(README.split())
     assert f"grows from {min(early):.2f}-{max(early):.2f} rad (mean of the first 10 steps)" in text
     assert f"to {min(late):.2f}-{max(late):.2f} rad (max over steps 60-150), {len(d)} evaluation seeds" in text
+    assert (f"grows from {min(early):.2f}-{max(early):.2f} rad in the first 10 steps to "
+            f"{min(late):.2f}-{max(late):.2f} rad by step 60-150") in text        # Key points
+    assert late[list(d).index("0")] == min(late)   # the demonstration scene gives the smallest late error
     assert min(late) > 3 * max(early)   # the claim: error compounds
+
+
+def test_corrections_overlap_and_before_after_table():
+    o = _load("scene_overlap.json")
+    n0 = sum(k is not None for k in o["matched_demo"]["0"])
+    assert f"{n0} of its {len(o['matched_demo']['0'])} episodes start from a recorded demonstration's scene" in FLAT
+    c = [str(x) for x in o["scaling_overlap"].values()]
+    assert f"{', '.join(c[:-1])} and {c[-1]} of its 50 scenes are among the first 10, 25, 50, 100 and 200" in FLAT
+    for label, r in (("BC, `ImagePolicy`", _load("eval_bc_image_lift.json")["results"]["nominal"]),
+                     ("DAgger, `ImagePolicy`", _load("dagger_image_lift.json")["final"]),
+                     ("BC, `ACTLite`", _load("eval_bc_act_lift.json")["results"]["nominal"])):
+        old = f"{r['success_rate']:.2f} ± {r['success_std']:.2f}"
+        assert f"| {label} | {old} | {_ms(r)} |" in README, label

@@ -53,6 +53,14 @@ def test_units_merge_to_evaluate_and_resume(tmp_path):
     _same(ref, parallel)
 
 
+def test_first_seed_picks_the_same_units_as_the_bench(tmp_path):
+    ckpt = _ckpt(tmp_path)
+    factory, model = policy_factory_from_checkpoint(ckpt)
+    kw = E.env_kwargs_for(model, 96, 128, episode_steps=6)
+    ref = {p: evaluate(factory, "lift:red", n_episodes=2, seeds=(1, 2), physics=p, env_kwargs=kw) for p in PHYS}
+    _same(ref, E.run_all(ckpt, "lift:red", PHYS, 2, 2, kw, log=lambda *_: None, first_seed=1))
+
+
 def test_budget_stops_then_rerun_completes(tmp_path):
     ckpt = _ckpt(tmp_path)
     _, model = policy_factory_from_checkpoint(ckpt)

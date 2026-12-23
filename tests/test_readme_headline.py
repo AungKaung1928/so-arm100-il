@@ -3,6 +3,8 @@ import ast
 import json
 import os
 
+from _fresh import fresh, ms as _ms
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 README = open(os.path.join(ROOT, "README.md")).read()
 FLAT = " ".join(README.split())
@@ -10,10 +12,6 @@ FLAT = " ".join(README.split())
 
 def _load(name):
     return json.load(open(os.path.join(ROOT, "runs", name)))
-
-
-def _ms(r):
-    return f"{r['success_rate']:.2f} ± {r['success_std']:.2f}"
 
 
 def _act_chunk():
@@ -44,8 +42,37 @@ def test_headline_table():
 
 
 def test_first_sentence():
-    act = _load("eval_bc_act_lift.json")["results"]["nominal"]["success_rate"]
-    image = _load("eval_bc_image_lift.json")["results"]["nominal"]["success_rate"]
-    dagger = _load("dagger_image_lift.json")["final"]["success_rate"]
+    act = fresh(_load("eval_bc_act_lift.json")["results"]["nominal"])["success_rate"]
+    image = fresh(_load("eval_bc_image_lift.json")["results"]["nominal"])["success_rate"]
+    dagger = fresh(_load("dagger_image_lift.json")["final"])["success_rate"]
     assert (f"lifts the cube {act:.2f} of the time (one training seed) where single-step behaviour "
             f"cloning reaches {image:.2f} and DAgger {dagger:.2f}") in FLAT
+
+
+def test_training_variability_reads_the_two_retrained_runs():
+    published = _load("bc_act_lift.json")
+    runs, evals = zip(*((_load(f"bc_act_lift_c20_s{s}.json"),
+                         _load(f"eval_bc_act_lift_c20_s{s}.json")["results"]["nominal"]) for s in (0, 1)))
+    for s, (run, ev) in enumerate(zip(runs, evals)):
+        differs = {k for k in published if published[k] != run[k]} - {"out", "history", "wall_s"}
+        assert differs - {"seed"} == {"threads"} and run["seed"] == s, differs
+        assert ev["seeds"] == [1, 2, 3, 4]
+    rate = [r["success_rate"] for r in evals]
+    r = runs[0]
+    assert (f"({r['n_episodes_used']} demonstrations, {r['epochs']} epochs, chunk {r['chunk']}): "
+            f"{rate[0]:.2f} for training seed 0 and {rate[1]:.2f} for training seed 1, each on "
+            f"{evals[0]['n_episodes']} episodes × {len(evals[0]['seeds'])} evaluation seeds. The one difference is "
+            f"{r['threads']} CPU threads instead of {published['threads']}") in FLAT
+    # "the training seed changes the result more than the evaluation seeds do"
+    assert abs(rate[0] - rate[1]) > max(max(e["per_seed"]) - min(e["per_seed"]) for e in evals)
+
+
+def test_correction_line():
+    overlap = _load("scene_overlap.json")["matched_demo"]
+    n = {s: sum(k is not None for k in v) for s, v in overlap.items()}
+    assert f"({n['0']} of its {len(overlap['0'])} episodes matched one)" in FLAT
+    assert [n[s] for s in "1234"] == [0, 0, 0, 0]
+    old = [_load("eval_bc_image_lift.json")["results"]["nominal"], _load("dagger_image_lift.json")["final"],
+           _load("eval_bc_act_lift.json")["results"]["nominal"]]
+    a, b, c = (f"{r['success_rate']:.2f}" for r in old)
+    assert f"With all 5 seeds the three learned rows read {a}, {b} and {c}." in FLAT

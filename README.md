@@ -1,19 +1,27 @@
 # so-arm100-il
 
-Imitation learning on the [SO-ARM100 MuJoCo bench](https://github.com/AungKaung1928/so-arm100-sim), CPU only: from the same 200 scripted demonstrations, an ACT-style chunked policy lifts the cube 0.77 of the time (one training seed) where single-step behaviour cloning reaches 0.05 and DAgger 0.14.
+Imitation learning on the [SO-ARM100 MuJoCo bench](https://github.com/AungKaung1928/so-arm100-sim), CPU only: from the same 200 scripted demonstrations, an ACT-style chunked policy lifts the cube 0.75 of the time (one training seed) where single-step behaviour cloning reaches 0.06 and DAgger 0.12.
 
 <img src="out/scaling_all.png" width="720" alt="Lift success against the number of scripted demonstrations for the state, image and ACT-style models, with single training seeds as faint points">
 
-Lift on nominal physics, 100 episodes × 5 evaluation seeds, mean ± sd over seeds, one training seed each:
+Lift on nominal physics, 100 episodes × 4 evaluation seeds, mean ± sd over seeds, one training seed each:
 
 | policy | input | output | lift success |
 |---|---|---|---|
 | scripted expert (bench ceiling) | true cube pose | IK waypoints | 0.93 ± 0.02 |
-| BC, `ImagePolicy` | image + proprio | 1 action | 0.05 ± 0.02 |
-| DAgger, `ImagePolicy` | image + proprio, + 100 relabelled rollouts | 1 action | 0.14 ± 0.07 |
-| BC, `ACTLite` | image + proprio | chunk of 20 actions | 0.77 ± 0.05 |
+| BC, `ImagePolicy` | image + proprio | 1 action | 0.06 ± 0.01 |
+| DAgger, `ImagePolicy` | image + proprio, + 100 relabelled rollouts | 1 action | 0.12 ± 0.07 |
+| BC, `ACTLite` | image + proprio | chunk of 20 actions | 0.75 ± 0.03 |
 
-The scaling curve shows the limit: at 200 demonstrations `ACTLite` spans 0.12 to 0.92 across 6 training seeds. Held-out physics, the scaling curve and what failed: [docs/DETAILS.md](docs/DETAILS.md). Walkthrough: https://aungkaung1928.github.io/projects/so-arm100.html
+Training variability of `ACTLite`:
+
+- Retrained with the same settings (200 demonstrations, 30 epochs, chunk 20): 0.73 for training seed 0 and 0.28 for training seed 1, each on 25 episodes × 4 evaluation seeds. The one difference is 2 CPU threads instead of 4. The run for a third training seed is not finished.
+- Older 20-epoch runs: at 200 demonstrations `ACTLite` spans 0.12 to 0.92 across 6 training seeds, scored on demonstration scenes.
+- The training seed changes the result more than the evaluation seeds do, so 0.75 is one run and not an average.
+
+Correction 2026-12-23: evaluation seed 0 reset to the scenes of the demonstrations (94 of its 100 episodes matched one), so the table uses seeds 1 to 4. With all 5 seeds the three learned rows read 0.05, 0.14 and 0.77. The scaling figure was scored on seed 0 and has not been re-run ([details](docs/DETAILS.md#corrections)).
+
+Held-out physics, the scaling curve and what failed: [docs/DETAILS.md](docs/DETAILS.md). Walkthrough: https://aungkaung1928.github.io/projects/so-arm100.html
 
 ## Quick start
 
@@ -25,14 +33,14 @@ cd so-arm100-il
 python3 -m venv .venv && . .venv/bin/activate                                    # first time only
 pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu  # first time only
 pip install -r requirements.txt && pip install -e ".[dev]"                       # first time only
-python -m pytest tests             # 68 passed in ~20 s, including a record-train-evaluate smoke
+python -m pytest tests             # 75 passed in ~20 s, including a record-train-evaluate smoke
 ```
 
 Recording, training, evaluation and Docker: [docs/DETAILS.md#reproducing](docs/DETAILS.md#reproducing).
 
 ## How it works
 
-1. `scripts/record_demos.py`: the bench's scripted expert records demonstrations in LeRobot format.
+1. `python -m so_arm100_sim.record`: the bench's scripted expert records demonstrations in LeRobot format.
 2. Three models, one L1 loss: `StateMLP` (proprio only, the floor), `ImagePolicy` (image + proprio, one action), `ACTLite` (chunk of 20 actions).
 3. DAgger relabels the image policy's own rollouts with the scripted expert.
 

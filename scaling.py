@@ -6,7 +6,8 @@
 For each size and seed: train on the first `size` episodes (the same first
 episodes for every seed, so seeds differ only in initialisation and
 shuffling), evaluate on nominal physics (--eval-n episodes on --eval-seeds
-seeds, default 50 on one: lighter than the bench's 100 x 5), record the
+seeds from --first-eval-seed, default 50 on seed 1: lighter than the bench's
+100 x 5; seed 0 would replay the demonstrations' own scenes), record the
 success rate. The figure is mean +- std over seeds against episodes on a
 log x-axis. This is the result the project is for: how many demonstrations
 each model needs before its success stops improving, and whether ACT's
@@ -38,8 +39,9 @@ def load_rows(path):
 
 
 def run(episodes, kind, sizes, seeds, task, eval_n, eval_seeds, epochs, env_kwargs, threads, log=print,
-        rows_path=None):
-    rows = load_rows(rows_path)
+        rows_path=None, first_eval_seed=0):
+    # rows scored on other evaluation seeds are another protocol; files without the key are from seed 0
+    rows = [r for r in load_rows(rows_path) if r.get("first_eval_seed", 0) == first_eval_seed]
     have = {(r["size"], r["seed"]) for r in rows}
     if have:
         log(f"  resuming: {len(have)} rows already in {rows_path}")
@@ -55,10 +57,10 @@ def run(episodes, kind, sizes, seeds, task, eval_n, eval_seeds, epochs, env_kwar
             model, stats, hist = train(subset, kind, epochs=epochs, seed=seed, threads=threads,
                                        log=lambda *_: None)
             r = evaluate(lambda e: LearnedPolicy(model, stats), task, n_episodes=eval_n,
-                         seeds=tuple(range(eval_seeds)), env_kwargs=env_kwargs)
+                         seeds=tuple(range(first_eval_seed, first_eval_seed + eval_seeds)), env_kwargs=env_kwargs)
             rows.append({"size": size, "seed": seed, "success": r["success_rate"],
                          "val_l1": hist[-1]["val_l1"], "train_l1": hist[-1]["train_l1"],
-                         "wall_s": time.perf_counter() - t0})
+                         "first_eval_seed": first_eval_seed, "wall_s": time.perf_counter() - t0})
             if rows_path:
                 with open(rows_path, "a") as f:
                     f.write(json.dumps(rows[-1]) + "\n")
@@ -98,6 +100,13 @@ def plot(summary, kind, path):
     return path
 
 
+def figure_path(kind, out, smoke=False):
+    """Next to --out when it is given; the default run owns out/scaling_<model>.png."""
+    if out:
+        return os.path.splitext(out)[0] + ".png"
+    return f"out/scaling_{kind}{'_smoke' if smoke else ''}.png"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
@@ -109,6 +118,8 @@ def main():
     ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--eval-n", type=int, default=50)
     ap.add_argument("--eval-seeds", type=int, default=1)
+    ap.add_argument("--first-eval-seed", type=int, default=1,
+                    help="0 evaluates on the scenes of the recorded demonstrations")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--image-h", type=int, default=96)
     ap.add_argument("--image-w", type=int, default=128)
@@ -126,13 +137,14 @@ def main():
     out = a.out or f"runs/scaling_{a.model}{'_smoke' if a.smoke else ''}.json"
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     rows = run(eps, a.model, a.sizes, a.seeds, a.task, a.eval_n, a.eval_seeds, a.epochs,
-               env_kwargs, a.threads, rows_path=os.path.splitext(out)[0] + ".rows.jsonl")
+               env_kwargs, a.threads, rows_path=os.path.splitext(out)[0] + ".rows.jsonl",
+               first_eval_seed=a.first_eval_seed)
     rows = [r for r in rows if r["size"] in a.sizes and r["seed"] < a.seeds]
     rows.sort(key=lambda r: (r["size"], r["seed"]))
     summary = summarise(rows)
     with open(out, "w") as f:
         json.dump({"args": vars(a), "rows": rows, "summary": summary, **provenance()}, f, indent=2)
-    fig = plot(summary, a.model, f"out/scaling_{a.model}{'_smoke' if a.smoke else ''}.png")
+    fig = plot(summary, a.model, figure_path(a.model, a.out, a.smoke))
     print("\n| episodes | success (mean +- std over seeds) |\n|---|---|")
     for s in summary:
         print(f"| {s['size']} | {s['mean']:.2f} +- {s['std']:.2f} (n={s['n']}) |")

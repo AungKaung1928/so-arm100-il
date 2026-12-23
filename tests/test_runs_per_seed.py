@@ -1,4 +1,5 @@
-"""Every eval cell in runs/*.json ('results' or 'cells'): success_rate and success_std equal the mean and sample sd of its per_seed list."""
+"""Every eval cell in runs/*.json ('results' or 'cells'): success_rate and success_std equal the mean and sample sd of its per_seed list
+(sd 0.0 for a single seed, as eval_policy.merge_units writes it)."""
 import glob
 import json
 import os
@@ -19,5 +20,6 @@ def test_cells_match_their_per_seed_lists():
                     continue
                 n += 1
                 assert abs(statistics.mean(c["per_seed"]) - c["success_rate"]) < 1e-9, (path, name)
-                assert abs(statistics.stdev(c["per_seed"]) - c["success_std"]) < 1e-12, (path, name)
+                sd = statistics.stdev(c["per_seed"]) if len(c["per_seed"]) > 1 else 0.0
+                assert abs(sd - c["success_std"]) < 1e-12, (path, name)
     assert n > 0

@@ -4,42 +4,42 @@ The short version is the [README](../README.md). `tests/test_readme_results.py` 
 
 ## At a glance
 
-Success on `lift` against the number of scripted demonstrations, 3 training seeds (`state`, `image`) and 6 (`act`) × 50 evaluation episodes per cell, 20 epochs; the faint points are the single seeds (`out/scaling_all.png`):
+Success on `lift` against the number of scripted demonstrations, 3 training seeds (`state`, `image`) and 6 (`act`) × 50 evaluation episodes per cell, 20 epochs; the faint points are the single seeds (`out/scaling_all.png`). This curve is scored on the demonstrations' own scenes ([Corrections](#corrections)):
 
 ![success against demonstrations for the three models](../out/scaling_all.png)
 
-Same 200 demonstrations, three ways to learn from them, lift on nominal physics, 100 episodes × 5 evaluation seeds, mean ± sd over seeds, one training seed each:
+Same 200 demonstrations, three ways to learn from them, lift on nominal physics, 100 episodes × 4 evaluation seeds, mean ± sd over seeds, one training seed each:
 
 | policy | input | output | lift success |
 |---|---|---|---|
 | scripted expert (bench ceiling) | true cube pose | IK waypoints | 0.93 ± 0.02 |
-| BC, `ImagePolicy` | image + proprio | 1 action | 0.05 ± 0.02 |
-| DAgger, `ImagePolicy` | image + proprio, + 100 relabelled rollouts | 1 action | 0.14 ± 0.07 |
-| BC, `ACTLite` | image + proprio | chunk of 20 actions | 0.77 ± 0.05 |
+| BC, `ImagePolicy` | image + proprio | 1 action | 0.06 ± 0.01 |
+| DAgger, `ImagePolicy` | image + proprio, + 100 relabelled rollouts | 1 action | 0.12 ± 0.07 |
+| BC, `ACTLite` | image + proprio | chunk of 20 actions | 0.75 ± 0.03 |
 
 ### Results
 
 | method | metric | value | condition |
 |---|---|---|---|
-| `ACTLite`, 200 demos, 30 epochs | lift success, nominal | 0.77 ± 0.05 | 100 ep × 5 seeds, one training seed |
-| `ImagePolicy`, 200 demos, 30 epochs | lift success, nominal | 0.05 ± 0.02 | same protocol |
-| `ImagePolicy` + DAgger, 5 iterations | lift success, nominal | 0.14 ± 0.07 | 200 demos + 100 relabelled rollouts, 5,970 s wall |
-| `ACTLite` | lift success, `small` cube | 0.38 ± 0.05 | expert 0.73 ± 0.05 on the same cell |
-| `ACTLite` | lift success, `laggy` / `weak` | 0.65 ± 0.02 / 0.70 ± 0.04 | expert loses at most 0.01 on these |
-| `ACTLite`, scaling curve, 200 episodes | lift success, nominal | 0.51 ± 0.36 | 6 training seeds × 50 ep, 20 epochs; seeds 0.92 / 0.82 / 0.76 vs 0.24 / 0.18 / 0.12 |
-| `ImagePolicy`, scaling curve, 200 episodes | lift success, nominal | 0.05 ± 0.06 | 3 training seeds × 50 ep; val L1 0.181 → 0.036 from 10 to 200 episodes |
+| `ACTLite`, 200 demos, 30 epochs | lift success, nominal | 0.75 ± 0.03 | 100 ep × 4 seeds, one training seed |
+| `ImagePolicy`, 200 demos, 30 epochs | lift success, nominal | 0.06 ± 0.01 | same protocol |
+| `ImagePolicy` + DAgger, 5 iterations | lift success, nominal | 0.12 ± 0.07 | 200 demos + 100 relabelled rollouts, 5,970 s wall |
+| `ACTLite` | lift success, `small` cube | 0.39 ± 0.06 | expert 0.73 ± 0.05 on the same cell |
+| `ACTLite` | lift success, `laggy` / `weak` | 0.64 ± 0.02 / 0.70 ± 0.04 | expert loses at most 0.01 on these |
+| `ACTLite`, scaling curve, 200 episodes | lift success, nominal | 0.51 ± 0.36 | 6 training seeds × 50 ep on demonstration scenes, 20 epochs; seeds 0.92 / 0.82 / 0.76 vs 0.24 / 0.18 / 0.12 |
+| `ImagePolicy`, scaling curve, 200 episodes | lift success, nominal | 0.05 ± 0.06 | 3 training seeds × 50 ep on demonstration scenes; val L1 0.181 → 0.036 from 10 to 200 episodes |
 | `StateMLP`, scaling curve, 200 episodes | lift success, nominal | 0.03 ± 0.01 | proprio only, the floor |
-| `scripts/record_demos.py` | demonstrations kept | 200 of 218 (0.92) | 14,487 frames at 20 Hz, 634 s wall |
+| `python -m so_arm100_sim.record` | demonstrations kept | 200 of 218 (0.92) | 14,487 frames at 20 Hz, 634 s wall |
 | training, 200 episodes, 30 epochs, 4 threads | wall / val L1 | 212 s / 0.0339 (`ImagePolicy`), 432 s / 0.1229 (`ACTLite`) | L1 on normalised actions, final epoch |
 | Docker image | tests inside | 42 passed, 2 skipped | 3.29 GB, built 2026-11-23 |
 
 ### Key points
 
-- **Chunking is the whole difference.** Same demonstrations, same encoder family, same L1 loss: the single-step `ImagePolicy` lifts 0.05 on nominal and `ACTLite` 0.77 (expert 0.93), and closed loop the single-step policy's worst-joint error against the expert grows from 0.4–0.5 rad in the first 10 steps to 1.1–4.6 rad by step 60–150, compounding error measured.
+- **The chunked policy is far ahead; how much of that is chunking is being measured.** Same demonstrations, same image encoder, same L1 loss: the single-step `ImagePolicy` lifts 0.06 on nominal and `ACTLite` 0.75 (expert 0.93). `ACTLite` is also a different and larger network (695,207 parameters against 104,359), so this pair of runs does not isolate the chunk ([Chunk-length ablation](#chunk-length-ablation-decision-rule)). Closed loop, the single-step policy's worst-joint error against the expert grows from 0.11-0.28 rad in the first 10 steps to 0.87-3.73 rad by step 60-150.
 - **More demonstrations do not rescue single-step cloning.** The image policy's validation L1 falls fivefold from 10 to 200 episodes (0.181 to 0.036) while its success stays between 0.01 and 0.05, whereas ACT's mean climbs 0.08, 0.24, 0.30, 0.41, 0.51 and has not levelled off at 200.
-- **The training seed is a bigger term than the dataset size.** At 200 episodes ACT's six seeds split into 0.92 / 0.82 / 0.76 and 0.24 / 0.18 / 0.12 with nothing between, so the 0.77 headline is one training seed and its ± over evaluation seeds understates the real uncertainty; validation L1 ordered the two groups at 200 episodes but not at 50 (L1 0.142 / 0.190 / 0.235 against success 0.76 / 0.04 / 0.44).
-- **DAgger helps the single-step policy, but little.** 0.05 → 0.14, four of five seeds above BC's best seed (about three standard errors), yet the per-iteration learner success 0.05 / 0.20 / 0.10 / 0.05 / 0.05 does not climb: relabelling fixes the states visited, not the missing temporal context.
-- **ACT transfers with two real losses, and the small cube is a perception problem.** Heavy and noisy stay within noise of nominal, laggy costs 0.12 and weak 0.06 where the expert loses at most 0.01, the 9 mm cube costs ACT 0.39 against the expert's 0.20, and the `slippery` row is inert in every table on this bench (bit-identical to nominal).
+- **The training seed is a bigger term than the dataset size.** At 200 episodes ACT's six seeds split into 0.92 / 0.82 / 0.76 and 0.24 / 0.18 / 0.12 with nothing between, so the 0.75 headline is one training seed and its ± over evaluation seeds understates the real uncertainty; validation L1 ordered the two groups at 200 episodes but not at 50 (L1 0.142 / 0.190 / 0.235 against success 0.76 / 0.04 / 0.44).
+- **DAgger helps the single-step policy, but little.** 0.06 → 0.12, three of four seeds above BC's best seed (about two standard errors, one training seed each), yet the per-iteration learner success 0.05 / 0.20 / 0.10 / 0.05 / 0.05 does not climb. The two runs also differ in epochs (30 for BC, 20 per DAgger iteration) and training seed (0 and 5).
+- **ACT transfers with real losses, and the small cube is a perception problem.** Heavy stays within noise of nominal, laggy costs 0.10 and weak 0.05 where the expert loses at most 0.01, the 9 mm cube costs ACT 0.36 against the expert's 0.20, noisy costs 0.07 where the expert loses 0.00, and the `slippery` row is inert in every table on this bench (bit-identical to nominal).
 
 <details><summary><b>Why imitation, the expert in two roles, and the three models</b></summary>
 
@@ -56,7 +56,7 @@ proprio vector and a 96x128 front-camera image, and nothing else.
 **Status: measured.** Recording, training, the held-out physics table, DAgger
 and the scaling curve for all three models are filled from their JSONs;
 none is typed by hand. Headline: from the same 200 scripted demonstrations
-an ACT-style chunked policy lifts the cube 0.77 of the time against 0.05
+an ACT-style chunked policy lifts the cube 0.75 of the time against 0.06
 for single-step cloning (expert 0.93), and in the scaling curve more
 demonstrations do not help single-step cloning while ACT is still climbing
 at 200. One training seed per table except the scaling curve (three, six
@@ -67,7 +67,7 @@ for ACT), and the scaling curve shows that the training seed matters a lot.
 The bench's `ScriptedExpert` (IK waypoints on the simulator's true cube
 pose) plays two roles:
 
-- **Demonstrator.** `scripts/record_demos.py` keeps its successful episodes
+- **Demonstrator.** The bench's recorder (`python -m so_arm100_sim.record`) keeps its successful episodes
   as a LeRobotDataset v3: proprio, front image, the expert's absolute joint
   targets as the action, an instruction from the bench's training templates.
 - **Oracle.** DAgger needs a label at states the learner visits, which a
@@ -103,7 +103,7 @@ by frame. The final epoch is reported, nothing is selected on validation.
 
 ### Recording and training, measured
 
-`scripts/record_demos.py --tasks lift:red --episodes 200` kept 200 of 218
+`python -m so_arm100_sim.record --root data/lift_red --repo-id local/so_arm100_lift_red --tasks lift:red --episodes 200` kept 200 of 218
 expert attempts (0.92), 14,487 frames at 20 Hz,
 634 s wall. Failed expert attempts are dropped, so the dataset holds
 successes only.
@@ -122,7 +122,10 @@ on the expert's own states, and the held-out table below is what counts.
 
 **Scaling curve** (`scaling.py`): for sizes 10, 25, 50, 100, 200 episodes
 and 3 training seeds each (6 for `act`), train on the first `size` episodes for 20 epochs and
-evaluate 50 episodes on one evaluation seed. That is lighter than the bench
+evaluate 50 episodes on one evaluation seed. **That seed was 0, whose 50 episodes
+reset to the scenes of the first demonstrations: 10 of them are among the demonstrations at
+size 10, 25 at size 25 and 48 from size 50 up. Read the curve as success on
+demonstrated scenes; it has not been re-run on fresh ones** ([Corrections](#corrections)). That is lighter than the bench
 protocol (100 × 5) and the 30 epochs of the training table above, to keep 15
 runs per model affordable on CPU. Same first episodes for every training
 seed, so seeds differ only in initialisation and shuffling; a cell is mean ±
@@ -164,8 +167,8 @@ What the curve says:
   0.036, mean over seeds) while its success stays between 0.01 and 0.05.
   The offline loss keeps improving and the closed loop does not: the
   compounding error measured below is not a data-quantity problem at this
-  scale. The 200-episode cell (0.05 ± 0.06) agrees with the 100 × 5
-  evaluation of the 30-epoch model (0.05 ± 0.02).
+  scale. The 200-episode cell (0.05 ± 0.06) agrees with the 100 × 4
+  evaluation of the 30-epoch model (0.06 ± 0.01).
 - **ACT's mean climbs and has not levelled off at 200.** The mean rises
   0.08, 0.24, 0.30, 0.41, 0.51. Seeds 0 and 2 improve at every step; seed
   3 drops from 0.22 to 0.12 between 100 and 200. Where the mean stops is
@@ -191,13 +194,13 @@ What the curve says:
   signal at the largest size and none at 50; six seeds are too few to say
   where that changes. The final epoch is still reported, not the best one
   on validation.
-- **What it means for the other tables.** The ACT results below (0.77 on
+- **What it means for the other tables.** The ACT results below (0.75 on
   nominal, the held-out table) are one training seed at 30 epochs, and
   every other policy here is one training seed too. At 20 epochs this curve puts six seeds of
   the same recipe at 0.12 to 0.92, so the ± over
   evaluation seeds understates the real uncertainty by a wide margin. The
   BC-versus-ACT gap is large enough to survive that; the smaller
-  differences in the held-out table (laggy −0.12, weak −0.06) may not.
+  differences in the held-out table (laggy −0.10, noisy −0.07, weak −0.05) may not.
 
 </details>
 
@@ -244,48 +247,50 @@ labels from the shadow expert, retrain from scratch on the aggregate (or
 
 | | BC, 200 demos | DAgger, 200 demos + 100 relabelled rollouts |
 |---|---|---|
-| lift, nominal | 0.05 ± 0.02 | 0.14 ± 0.07 |
+| lift, nominal | 0.06 ± 0.01 | 0.12 ± 0.07 |
 
-100 episodes x 5 seeds per cell, mean ± std over seeds. Learner-only success
+100 episodes x 4 seeds per cell, mean ± std over seeds. Learner-only success
 at the end of each iteration (20 episodes, so ±0.1 is noise):
 0.05 / 0.20 / 0.10 / 0.05 / 0.05. The aggregate grew from 14,487 to 25,893
-frames. DAgger lifts the image policy from 0.05 to 0.14: per seed 0.18 0.06
-0.09 0.22 0.13 against BC's 0.03 0.07 0.05 0.06 0.04, four of five above
-BC's best seed, a gap of about three standard errors. Real, but small, and
-the per-iteration curve does not climb. Relabelling fixes the states the
-learner visits; it does not give a single-step policy the temporal context
-it lacks. The ACT column of the next table is the model that has it.
+frames. DAgger moves the image policy from 0.06 to 0.12: per seed 0.06
+0.09 0.22 0.13 against BC's 0.07 0.05 0.06 0.04, three of four above
+BC's best seed, a gap of about two standard errors. Small, and
+the per-iteration curve does not climb. It is not a matched comparison
+either: BC trains 30 epochs from seed 0, the last DAgger learner 20 epochs
+from seed 5, and the training seed alone moves the image policy by 0.12 in
+the scaling curve. Why DAgger gains so little was not tested.
 5,970 s wall.
 
 **Held-out physics** (`eval_policy.py`): both image policies on every cell
-of the bench's `EVAL_PHYSICS`, 100 episodes x 5 seeds each. The
+of the bench's `EVAL_PHYSICS`, 100 episodes x 4 seeds each (the expert column: 5). The
 demonstrations were recorded on nominal physics, so this is a transfer
 table, and the expert's own table from the bench is the reference.
 
-`nice -n 10 python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --out runs/eval_bc_image_lift.json --jobs 4 --budget-min 110`, and the same with `runs/bc_act_lift.pt` → `runs/eval_bc_act_lift.json`. `--budget-min` stops dispatch at the time budget and a rerun skips finished (physics, seed) units, so a long evaluation runs in chunks.
+`nice -n 10 python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --out runs/eval_bc_image_lift.json --jobs 4 --budget-min 110`, and the same with `runs/bc_act_lift.pt` → `runs/eval_bc_act_lift.json`. `--budget-min` stops dispatch at the time budget and a rerun skips finished (physics, seed) units, so a long evaluation runs in chunks. These two files hold evaluation seeds 0-4 (`--first-seed 0`, the only choice when they were made); the tables use seeds 1-4.
 
 | physics | expert (bench) | BC image | ACT |
 |---|---|---|---|
-| nominal | 0.93 ± 0.02 | 0.05 ± 0.02 | 0.77 ± 0.05 |
-| heavy | 0.90 ± 0.02 | 0.02 ± 0.01 | 0.78 ± 0.06 |
-| slippery | 0.93 ± 0.02 | 0.05 ± 0.02 | 0.77 ± 0.05 |
+| nominal | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.75 ± 0.03 |
+| heavy | 0.90 ± 0.02 | 0.03 ± 0.01 | 0.76 ± 0.03 |
+| slippery | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.75 ± 0.03 |
 | weak | 0.97 ± 0.02 | 0.00 ± 0.00 | 0.70 ± 0.04 |
-| laggy | 0.92 ± 0.03 | 0.00 ± 0.00 | 0.65 ± 0.02 |
-| noisy | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.72 ± 0.08 |
-| small | 0.73 ± 0.05 | 0.01 ± 0.02 | 0.38 ± 0.05 |
+| laggy | 0.92 ± 0.03 | 0.00 ± 0.00 | 0.64 ± 0.02 |
+| noisy | 0.93 ± 0.02 | 0.07 ± 0.01 | 0.68 ± 0.02 |
+| small | 0.73 ± 0.05 | 0.01 ± 0.02 | 0.39 ± 0.06 |
 
 Servo fitted to real SO-100 data (`real_fit`: kp 0.78×, joint frictionloss 2.5×, from
 so-arm100-sim's real2sim fit; needs so-arm100-sim a6f1691 or later), added 2026-11-21,
 `eval_policy.py --ckpt runs/bc_act_lift.pt --physics real_fit --jobs 4` →
-`runs/eval_bc_act_lift_realfit.json`: ACT 0.75 ± 0.03 (seeds 0.80 / 0.73 / 0.72 / 0.73 / 0.75)
-vs 0.77 ± 0.05 nominal, a drop inside the seed spread. The bench expert scores 0.97 on the
-same cell. BC image was not run on it (0.05 on nominal).
+`runs/eval_bc_act_lift_realfit.json`: ACT 0.73 ± 0.01 (seeds 0.73 / 0.72 / 0.73 / 0.75)
+vs 0.75 ± 0.03 nominal, a drop inside the seed spread. The bench expert scores 0.97 on the
+same cell. BC image was not run on it (0.06 on nominal).
 
-Mean ± std over the 5 seeds, 100 episodes each. What the table says:
+Mean ± std over evaluation seeds 1-4, 100 episodes each. What the table says:
 
-- **Chunking is the whole difference.** Same demonstrations, same encoder
-  family, same loss: the single-step `ImagePolicy` lifts 0.05 on nominal,
-  `ACTLite` 0.77. Replaying a recorded episode through the eval env
+- **The chunked policy is far ahead.** Same demonstrations, same image
+  encoder, same loss: the single-step `ImagePolicy` lifts 0.06 on nominal,
+  `ACTLite` 0.75. The networks differ too (104,359 and 695,207 parameters),
+  so this table does not isolate the chunk. Replaying a recorded episode through the eval env
   reproduces the state to 7e-7 and the rendered frame to 2e-4, and on the
   expert's own trajectory the policy's worst-joint error against the
   demonstration is 0.033 rad median, 0.18 at the 95th percentile (77 steps
@@ -294,10 +299,14 @@ Mean ± std over the 5 seeds, 100 episodes each. What the table says:
   the same reset grows from 0.11-0.28 rad (mean of the first 10 steps) to
   0.87-3.73 rad (max over steps 60-150), 3 evaluation seeds
   (`scripts/compounding_error.py`, `runs/compounding_error.json`):
-  compounding error, the textbook failure of behaviour cloning, measured.
-- **ACT transfers, with two real losses.** Heavy and noisy stay within noise
-  of nominal. Laggy costs 0.12 and weak 0.06, where the expert loses at most
-  0.01. The small cube costs ACT 0.39 against the expert's 0.20; a smaller
+  the error compounds, as expected of behaviour cloning. Seed 0 is a
+  demonstration scene ([Corrections](#corrections)); it gives the smallest late
+  error of the three. The same curve for `ACTLite` was not measured.
+- **ACT transfers, with three losses.** Heavy stays within noise of nominal.
+  Laggy costs 0.10, on all four seeds; noisy costs 0.07, on all four; weak
+  costs 0.05 with two seeds unchanged, which four seeds do not settle. The
+  expert loses at most 0.01 on these. The small cube costs ACT 0.36 against
+  the expert's 0.20; a smaller
   target in a 96x128 image is a perception problem the IK expert, which
   reads the true pose, does not have.
 - **Slippery is inert, in every table on this bench.** Nominal and slippery
@@ -325,6 +334,44 @@ shipped; the script's docstring has the download URL.
 
 </details>
 
+## Chunk-length ablation: decision rule
+
+`ACTLite` with chunk 1 against chunk 20: same network, 200 demonstrations, 30 epochs, training seeds
+0, 1 and 2, each scored on 25 episodes × evaluation seeds 1-4 (100 fresh scenes). A chunk of 1 has nothing to
+ensemble, so the comparison is chunking together with temporal ensembling. This rule was written on
+2026-12-23 with the cells of training seeds 0 and 1 already known and those of seed 2 still to come:
+
+- **Chunking helps in this setup** if chunk 20 beats chunk 1 for all three training seeds, each time by more than
+  two binomial standard errors of the difference between two 100-episode scores.
+- Otherwise the result is **not shown**, and is reported as that.
+- Every training seed is reported, with the mean over the three. The size of the effect is that mean
+  difference and its range; three seeds are too few for more.
+
+## Corrections
+
+**2026-12-23, evaluation seed 0 replayed the demonstrations' scenes.** The recorder resets attempt `k` with seed `k`
+(0 to 217), and episode `j` of evaluation seed `s` resets with `s * 10_007 + j`, so evaluation seed 0 starts from
+seeds 0 to 99. 94 of its 100 episodes start from a recorded demonstration's scene, same joint state and same
+image to the pixel; the other 6 are attempts the expert failed. Seeds 1 to 4 share no scene with the demonstrations
+(`scripts/eval_scene_overlap.py`, `runs/scene_overlap.json`). The tables now use seeds 1 to 4 of
+the same runs; the run files are unchanged and still hold all five.
+
+| lift, nominal | seeds 0-4, as first published | seeds 1-4 |
+|---|---|---|
+| BC, `ImagePolicy` | 0.05 ± 0.02 | 0.06 ± 0.01 |
+| DAgger, `ImagePolicy` | 0.14 ± 0.07 | 0.12 ± 0.07 |
+| BC, `ACTLite` | 0.77 ± 0.05 | 0.75 ± 0.03 |
+
+`noisy` was called within noise of nominal for `ACTLite`; on seeds 1 to 4 it costs 0.07. The scaling curve used
+seed 0 only: 10, 25, 48, 48 and 48 of its 50 scenes are among the first 10, 25, 50, 100 and 200 demonstrations, so it
+shows success on demonstrated scenes and part of the rise up to 50 may be that overlap growing. It has not been re-run.
+`eval_policy.py`, `scaling.py` and `dagger.py` now start at evaluation seed 1.
+
+**2026-12-23, other claims.** "Chunking is the whole difference" was not supported: the two networks differ in size and
+architecture. The key points quoted compounding errors of 0.4-0.5 and 1.1-4.6 rad that no run file held; they now
+quote `runs/compounding_error.json`. `scripts/record_demos.py` failed after the documented install and the docs
+now call the recorder as a module.
+
 ## Reproducing
 
 ```
@@ -337,6 +384,8 @@ pip install -r requirements.txt && pip install -e ".[dev]"
 Python ≥ 3.12 (lerobot). `MUJOCO_GL=glfw` with a display or `egl`/`osmesa`
 headless for anything that renders. `docker build -t so-arm100-il . && docker run --rm so-arm100-il`
 runs the tests that need no GL context. Image built on 2026-11-23 and its default command passed inside it (42 tests passed, 2 skipped), image size 3.29 GB.
+
+Write trial runs under `runs/trial/`, which git ignores: `--out runs/trial/my_eval.json`.
 
 The test suite includes an end-to-end smoke: record three 8-step episodes
 through the bench recorder, train all three models for two epochs, evaluate

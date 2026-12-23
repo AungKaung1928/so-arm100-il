@@ -3,7 +3,7 @@
 For each evaluation seed, run the expert and the policy from the same reset (same env seed,
 same episode seed as eval_policy.py, episode 0) and log the worst-joint |q_policy - q_expert|
 (rad) at every step, time-aligned. Writes runs/compounding_error.json.
-Usage: python scripts/compounding_error.py [--ckpt runs/bc_image_lift.pt --seeds 0 1 2]
+Usage: python scripts/compounding_error.py [--ckpt runs/bc_image_lift.pt --seeds 1 2 3]
 Single core (one GL thread, one torch thread).
 """
 import argparse, json, os, sys
@@ -30,7 +30,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="runs/bc_image_lift.pt")
     ap.add_argument("--task", default="lift:red")
-    ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     ap.add_argument("--image-h", type=int, default=96)
     ap.add_argument("--image-w", type=int, default=128)
     ap.add_argument("--out", default="runs/compounding_error.json")

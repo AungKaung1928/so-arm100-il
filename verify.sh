@@ -29,7 +29,7 @@ cat <<'MSG'
 Records successful expert episodes only (bench script). ~0.4 s per episode
 plus 20 ms per rendered frame on software GL:
 
-    python scripts/record_demos.py --root data/lift_red --repo-id local/so_arm100_lift_red \
+    python -m so_arm100_sim.record --root data/lift_red --repo-id local/so_arm100_lift_red \
         --tasks lift:red --episodes 200
 MSG
 
@@ -51,11 +51,14 @@ cat <<'MSG'
 MSG
 for f in runs/eval_*.json; do
   [ -f "$f" ] && "$PY" - "$f" <<'PY'
-import json, sys
+import json, statistics, sys
 d = json.load(open(sys.argv[1]))
 print(f"\n{sys.argv[1]}: {d['model']} on {d['task']}")
 for k, r in d["results"].items():
-    print(f"  {k:9s} {r['success_rate']:.3f} +- {r['success_std']:.3f}")
+    # evaluation seed 0 replays demonstration scenes (docs/DETAILS.md, Corrections)
+    p = [x for s, x in zip(r["seeds"], r["per_seed"]) if s != 0]
+    if len(p) > 1:
+        print(f"  {k:9s} {statistics.mean(p):.3f} +- {statistics.stdev(p):.3f}  ({len(p)} evaluation seeds)")
 PY
 done
 exit 0

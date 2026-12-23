@@ -6,10 +6,11 @@
 The work is split into (physics cell, seed) units of `--episodes` episodes
 each. `--jobs 4` runs units in parallel processes; every unit is seeded on
 its own (episode j of seed s is reset with `s * 10_007 + j`, as in the bench),
-so the numbers are the same as a serial run. Each finished unit is written
-to `<out>.parts/` straight away and skipped on a rerun, so a killed run
-resumes and loses at most the units in flight. Units run seed-major (seed 0
-of every cell first), so a partial run already covers every cell.
+so the numbers are the same as a serial run. Seeds start at 1: seed 0
+resets to the scenes the demonstrations were recorded on (docs/DETAILS.md,
+Corrections). Each finished unit is written to `<out>.parts/` straight away and
+skipped on a rerun, so a killed run resumes and loses at most the units in
+flight. Units run seed-major (the first seed of every cell first), so a partial run already covers every cell.
 
 `--budget-min 110` stops starting new units after 110 minutes, lets the
 running ones finish, and exits with status 75 without writing `--out`; run
@@ -94,13 +95,14 @@ def _part_path(parts, phys, seed):
 
 
 def run_all(ckpt, task, physics, episodes, seeds, env_kwargs, ensemble_m=0.1, jobs=1,
-            parts=None, log=print, budget_s=None):
+            parts=None, log=print, budget_s=None, first_seed=0):
     """Evaluate every (physics, seed) unit, reusing finished units in `parts`.
     Returns None when `budget_s` ran out before every unit was done."""
     t0 = time.perf_counter()
     in_budget = lambda: budget_s is None or time.perf_counter() - t0 < budget_s
     todo, done = [], {}
-    for s in range(seeds):
+    seed_list = range(first_seed, first_seed + seeds)
+    for s in seed_list:
         for phys in physics:
             p = parts and _part_path(parts, phys, s)
             if p and os.path.exists(p):
@@ -146,7 +148,7 @@ def run_all(ckpt, task, physics, episodes, seeds, env_kwargs, ensemble_m=0.1, jo
     if len(done) < len(physics) * seeds:
         log(f"budget spent: {len(done)}/{len(physics) * seeds} units done; rerun to continue")
         return None
-    return {phys: merge_units(task, phys, episodes, [done[(phys, s)] for s in range(seeds)])
+    return {phys: merge_units(task, phys, episodes, [done[(phys, s)] for s in seed_list])
             for phys in physics}
 
 
@@ -157,6 +159,8 @@ def main():
     ap.add_argument("--physics", nargs="*", default=list(EVAL_PHYSICS))
     ap.add_argument("--episodes", type=int, default=100)
     ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--first-seed", type=int, default=1,
+                    help="0 evaluates on the scenes of the recorded demonstrations")
     ap.add_argument("--ensemble-m", type=float, default=0.1)
     ap.add_argument("--image-h", type=int, default=96)
     ap.add_argument("--image-w", type=int, default=128)
@@ -170,7 +174,7 @@ def main():
     parts = (os.path.splitext(a.out)[0] + ".parts") if a.out else None
     results = run_all(a.ckpt, a.task, a.physics, a.episodes, a.seeds,
                       env_kwargs_for(model, a.image_h, a.image_w), a.ensemble_m, a.jobs, parts,
-                      budget_s=a.budget_min * 60 or None)
+                      budget_s=a.budget_min * 60 or None, first_seed=a.first_seed)
     if results is None:
         sys.exit(INCOMPLETE)
     print()
@@ -180,7 +184,8 @@ def main():
     print(format_gap_table(results))
     if a.out:
         save_json(a.out, {"ckpt": a.ckpt, "task": a.task, "model": model.kind,
-                          "episodes": a.episodes, "seeds": a.seeds, "results": results})
+                          "episodes": a.episodes, "seeds": a.seeds, "first_seed": a.first_seed,
+                          "results": results})
         print(f"wrote {a.out}")
 
 

@@ -12,7 +12,8 @@ Iteration i:
      or `--warm` to continue from the current weights
   4. report the learner's success on a small evaluation (`--eval-n`)
 
-The final learner is evaluated with the full bench protocol. The ordinary BC
+The final learner is evaluated with the full bench protocol, on seeds 1 and up
+(seed 0 resets to the scenes the demonstrations were recorded on). The ordinary BC
 policy trained on the same demonstrations is the comparison; DAgger's claim
 is that visiting the learner's own states and getting labels there closes
 the compounding-error gap BC has.
@@ -86,7 +87,7 @@ def main():
         model, stats, _ = train(data, a.model, epochs=a.epochs, seed=a.seed + i + 1,
                                 threads=a.threads, init_model=model if a.warm else None)
         r = evaluate(lambda e: LearnedPolicy(model, stats), a.task, n_episodes=a.eval_n,
-                     seeds=(0,), env_kwargs=env_kwargs)
+                     seeds=(1,), env_kwargs=env_kwargs)
         row = {"iter": i, "beta": beta, "frames_total": sum(len(e) for e in data),
                "rollout_success_mixed": float(np.mean(succ)), "learner_success": r["success_rate"]}
         log["iters"].append(row)
@@ -99,7 +100,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     save_checkpoint(a.out, model, stats, {"dagger": log})
     final = evaluate(lambda e: LearnedPolicy(model, stats), a.task, n_episodes=a.final_n,
-                     seeds=tuple(range(a.final_seeds)), env_kwargs=env_kwargs)
+                     seeds=tuple(range(1, 1 + a.final_seeds)), env_kwargs=env_kwargs)
     log["final"] = final
     log["wall_s"] = time.perf_counter() - t0
     save_json(os.path.splitext(a.out)[0] + ".json", log)

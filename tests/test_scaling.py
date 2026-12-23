@@ -6,6 +6,8 @@ import os
 
 import pytest
 
+from _fresh import ms
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _spec = importlib.util.spec_from_file_location("scaling", os.path.join(ROOT, "scaling.py"))
 scaling = importlib.util.module_from_spec(_spec)
@@ -50,6 +52,12 @@ def test_rerun_skips_rows_already_on_disk(tmp_path, monkeypatch):
         scaling.run(list(range(30)), "state", [10, 25], 2, "lift", 1, 1, 1, {}, 1,
                     log=lambda *_: None, rows_path=str(path))
     assert called == [(25, 1)]
+    # the same rows were scored on evaluation seed 0: with another first seed none of them counts
+    called.clear()
+    with pytest.raises(ZeroDivisionError):
+        scaling.run(list(range(30)), "state", [10, 25], 2, "lift", 1, 1, 1, {}, 1,
+                    log=lambda *_: None, rows_path=str(path), first_eval_seed=1)
+    assert called == [(10, 0)]
 
 
 def _rows(kind):
@@ -118,11 +126,17 @@ def test_scaling_story_paragraph_matches_saved_runs():
     img = {s["size"]: s for s in _saved("image")["summary"]}
     act = {s["size"]: s for s in _saved("act")["summary"]}
     bc = json.load(open(os.path.join(ROOT, "runs", "eval_bc_image_lift.json")))["results"]["nominal"]
-    s = (f"The 200-episode cell ({img[200]['mean']:.2f} ± {img[200]['std']:.2f}) agrees with the 100 × 5 "
-         f"evaluation of the 30-epoch model ({bc['success_rate']:.2f} ± {bc['success_std']:.2f})")
+    s = (f"The 200-episode cell ({img[200]['mean']:.2f} ± {img[200]['std']:.2f}) agrees with the 100 × 4 "
+         f"evaluation of the 30-epoch model ({ms(bc)})")
     assert s in text, s
     rise = ", ".join(f"{act[n]['mean']:.2f}" for n in (10, 25, 50, 100, 200))
     assert f"The mean rises {rise}." in text, rise
     s3 = {r["size"]: r["success"] for r in _saved("act")["rows"] if r["seed"] == 3}
     assert f"seed 3 drops from {s3[100]:.2f} to {s3[200]:.2f} between 100 and 200" in text
     assert f"so an sd of {act[50]['std']:.2f} there" in text
+
+
+def test_figure_goes_next_to_out_and_leaves_the_committed_one_alone():
+    assert scaling.figure_path("state", "") == "out/scaling_state.png"
+    assert scaling.figure_path("state", "", smoke=True) == "out/scaling_state_smoke.png"
+    assert scaling.figure_path("state", "runs/trial/x.json") == "runs/trial/x.png"
