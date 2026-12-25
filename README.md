@@ -18,9 +18,10 @@ Training variability of `ACTLite`:
 - Retrained with the same settings (200 demonstrations, 30 epochs, chunk 20): 0.73, 0.28 and 0.73 for training seeds 0, 1 and 2, mean 0.58, each on 25 episodes × 4 evaluation seeds. The one difference is 2 CPU threads instead of 4.
 - The same network with chunk 1: 0.08, 0.03 and 0.13, mean 0.08. Chunking helps in this setup ([rule and table](docs/DETAILS.md#chunk-length-ablation)).
 - Older 20-epoch runs: at 200 demonstrations `ACTLite` spans 0.08 to 0.60 across 6 training seeds on fresh scenes, mean 0.38. The same six networks score 0.12 to 0.92, mean 0.51, on the demonstrations' own scenes ([comparison](docs/DETAILS.md#the-same-six-networks-on-fresh-scenes)).
+- The 20-epoch scaling curve of `ACTLite` on fresh scenes, 6 training seeds per size: mean 0.06, 0.17, 0.22, 0.33, 0.38 for 10, 25, 50, 100, 200 demonstrations, against 0.08, 0.24, 0.30, 0.41, 0.51 on the demonstrations' own scenes ([table](docs/DETAILS.md#the-whole-curve-on-fresh-scenes)).
 - The training seed changes the result more than the evaluation seeds do, so 0.75 is one run and not an average: it is one of the better runs.
 
-Correction 2026-12-23: evaluation seed 0 reset to the scenes of the demonstrations (94 of its 100 episodes matched one), so the table uses seeds 1 to 4. With all 5 seeds the three learned rows read 0.05, 0.14 and 0.77. The scaling figure was scored on seed 0; only its last point, 200 demonstrations, has been re-run for `ACTLite` ([details](docs/DETAILS.md#corrections)).
+Correction 2026-12-23: evaluation seed 0 reset to the scenes of the demonstrations (94 of its 100 episodes matched one), so the table uses seeds 1 to 4. With all 5 seeds the three learned rows read 0.05, 0.14 and 0.77. The scaling figure was scored on seed 0; `ACTLite` has since been re-run on fresh scenes at every size (key point above) ([details](docs/DETAILS.md#corrections)).
 
 Held-out physics, the scaling curve and what failed: [docs/DETAILS.md](docs/DETAILS.md). Walkthrough: https://aungkaung1928.github.io/projects/so-arm100.html
 
@@ -34,7 +35,7 @@ cd so-arm100-il
 python3 -m venv .venv && . .venv/bin/activate                                    # first time only
 pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu  # first time only
 pip install -r requirements.txt && pip install -e ".[dev]"                       # first time only
-python -m pytest tests             # 92 passed, 1 skipped in ~20 s, including a record-train-evaluate smoke
+python -m pytest tests             # 93 passed in ~20 s, including a record-train-evaluate smoke
 ```
 
 Recording, training, evaluation and Docker: [docs/DETAILS.md#reproducing](docs/DETAILS.md#reproducing).

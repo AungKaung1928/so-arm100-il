@@ -125,7 +125,7 @@ and 3 training seeds each (6 for `act`), train on the first `size` episodes for 
 evaluate 50 episodes on one evaluation seed. **That seed was 0, whose 50 episodes
 reset to the scenes of the first demonstrations: 10 of them are among the demonstrations at
 size 10, 25 at size 25 and 48 from size 50 up. Read the curve as success on
-demonstrated scenes; only `act` at size 200 has been re-run on fresh ones, below** ([Corrections](#corrections)). That is lighter than the bench
+demonstrated scenes; `act` has been re-run on fresh ones at every size, below** ([Corrections](#corrections)). That is lighter than the bench
 protocol (100 × 5) and the 30 epochs of the training table above, to keep 15
 runs per model affordable on CPU. Same first episodes for every training
 seed, so seeds differ only in initialisation and shuffling; a cell is mean ±
@@ -159,7 +159,28 @@ stored digits, so these are the same six networks and only the 50 evaluation sce
 - 0.92 was the score of the best network on scenes it had been trained on. On fresh scenes no 20-epoch run is above 0.60.
 - Not shown: how much of the drop is the overlap and how much is that the 50 new scenes may be harder. Each column is one set of 50
   scenes, shared by all six networks.
-- Sizes 10 to 100 are not re-run, so the shape of the curve on fresh scenes is still open.
+- Sizes 10 to 100 followed, next section.
+
+#### The whole curve on fresh scenes
+
+Sizes 10 to 100, run 2026-12-24 (`runs/scaling_act_fresh_small.json`); size 200 from the section above. Same command with
+`--sizes 10 25 50 100 --seeds 6`. For all 30 runs the final validation L1 equals the old run's to all stored digits: the
+same networks, scored on 50 fresh scenes instead of the 50 demonstration scenes.
+
+| episodes | demonstration scenes (evaluation seed 0) | fresh scenes (evaluation seed 1) | change | fresh, training seeds 0 / 1 / 2 / 3 / 4 / 5 |
+|---|---|---|---|---|
+| 10 | 0.08 ± 0.10 | 0.06 ± 0.05 | -0.02 | 0.16 / 0.02 / 0.06 / 0.04 / 0.06 / 0.02 |
+| 25 | 0.24 ± 0.19 | 0.17 ± 0.15 | -0.07 | 0.34 / 0.00 / 0.22 / 0.06 / 0.34 / 0.06 |
+| 50 | 0.30 ± 0.28 | 0.22 ± 0.23 | -0.09 | 0.56 / 0.00 / 0.24 / 0.06 / 0.40 / 0.04 |
+| 100 | 0.41 ± 0.29 | 0.33 ± 0.26 | -0.08 | 0.74 / 0.18 / 0.46 / 0.04 / 0.44 / 0.12 |
+| 200 | 0.51 ± 0.36 | 0.38 ± 0.24 | -0.12 | 0.58 / 0.32 / 0.60 / 0.08 / 0.58 / 0.14 |
+
+- The mean still rises with every step in size on fresh scenes, from 0.06 to 0.38. The steps are smaller than the spread
+  over training seeds (sd 0.15 to 0.26 from size 25 up), so no two neighbouring sizes are separated by this run.
+- Every size scores lower on fresh scenes, by 0.02 to 0.12. The old curve overstated each point; both curves rise at every step.
+- Training seeds 1, 3 and 5 stay at or below 0.18 up to size 100; seeds 0, 2 and 4 carry the rise.
+- Not shown: the two columns are two different sets of 50 scenes, so scene overlap and scene difficulty are not separated.
+  `state` and `image` were not re-run on fresh scenes.
 
 `nice -n 10 python scaling.py --root data/lift_red --repo-id local/so_arm100_lift_red --task lift:red --model image --sizes 10 25 50 100 200 --seeds 3` → `runs/scaling_image.json`, `out/scaling_image.png`
 
@@ -415,7 +436,7 @@ the same runs; the run files are unchanged and still hold all five.
 `noisy` was called within noise of nominal for `ACTLite`; on seeds 1 to 4 it costs 0.07. The scaling curve used
 seed 0 only: 10, 25, 48, 48 and 48 of its 50 scenes are among the first 10, 25, 50, 100 and 200 demonstrations, so it
 shows success on demonstrated scenes and part of the rise up to 50 may be that overlap growing. For `ACTLite` size 200 was re-run on fresh scenes on 2026-12-24
-([comparison](#the-same-six-networks-on-fresh-scenes)); the other cells were not.
+([comparison](#the-same-six-networks-on-fresh-scenes)) and sizes 10 to 100 after it ([whole curve](#the-whole-curve-on-fresh-scenes)); `state` and `image` were not.
 `eval_policy.py`, `scaling.py` and `dagger.py` now start at evaluation seed 1.
 
 **2026-12-23, other claims.** "Chunking is the whole difference" was not supported: the two networks differ in size and
