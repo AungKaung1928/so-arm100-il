@@ -1,5 +1,7 @@
 # so-arm100-il
 
+[![ci](https://github.com/AungKaung1928/so-arm100-il/actions/workflows/ci.yml/badge.svg)](https://github.com/AungKaung1928/so-arm100-il/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-blue)](.github/workflows/ci.yml)
+
 Imitation learning on the [SO-ARM100 MuJoCo bench](https://github.com/AungKaung1928/so-arm100-sim), CPU only: from the same 200 scripted demonstrations, an ACT-style chunked policy lifts the cube 0.75 of the time (one training seed) where single-step behaviour cloning reaches 0.06 and DAgger 0.12.
 
 <img src="out/scaling_all.png" width="720" alt="Lift success against the number of scripted demonstrations for the state, image and ACT-style models, with single training seeds as faint points">
