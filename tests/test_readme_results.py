@@ -101,7 +101,7 @@ def test_transfer_key_point_matches_json():
     cost = lambda d, p: d["nominal"]["success_rate"] - d[p]["success_rate"]
     exp_loss = max(cost(exp, p) for p in ("laggy", "weak"))
     s = (f"laggy costs {cost(act, 'laggy'):.2f} and weak {cost(act, 'weak'):.2f} where the expert loses at most "
-         f"{exp_loss:.2f}, the 9 mm cube costs ACT {cost(act, 'small'):.2f} against the expert's {cost(exp, 'small'):.2f}, "
+         f"{exp_loss:.2f}, the 18 mm wide cube costs ACT {cost(act, 'small'):.2f} against the expert's {cost(exp, 'small'):.2f}, "
          f"noisy costs {cost(act, 'noisy'):.2f} where the expert loses {cost(exp, 'noisy'):.2f}")
     assert s in FLAT, s
     assert f"Heavy costs ACT {cost(act, 'heavy'):.2f} against the expert's {cost(exp, 'heavy'):.2f}" in FLAT

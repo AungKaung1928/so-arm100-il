@@ -40,7 +40,7 @@ Same 200 demonstrations, three ways to learn from them, lift on nominal physics,
 - **More demonstrations do not rescue single-step cloning.** The image policy's validation L1 falls fivefold from 10 to 200 episodes (0.181 to 0.036) while its success stays between 0.01 and 0.05, whereas ACT's mean climbs 0.08, 0.24, 0.30, 0.41, 0.51 and has not levelled off at 200.
 - **The training seed is a bigger term than the dataset size.** At 200 episodes ACT's six seeds split into 0.92 / 0.82 / 0.76 and 0.24 / 0.18 / 0.12 with nothing between, so the 0.75 headline is one training seed and its ± over evaluation seeds understates the real uncertainty; validation L1 ordered the two groups at 200 episodes but not at 50 (L1 0.142 / 0.190 / 0.235 against success 0.76 / 0.04 / 0.44).
 - **DAgger helps the single-step policy, but little.** 0.06 → 0.12, three of four seeds above BC's best seed (about two standard errors, one training seed each), yet the per-iteration learner success 0.05 / 0.20 / 0.10 / 0.05 / 0.05 does not climb. The two runs also differ in epochs (30 for BC, 20 per DAgger iteration) and training seed (0 and 5).
-- **ACT transfers with real losses, and the heavy and small cubes are the large ones.** Heavy costs ACT 0.34 against the expert's 0.32 (until 2026-12-28 it looked harmless, [correction](#corrections)), laggy costs 0.10 and weak 0.05 where the expert loses at most 0.01, the 9 mm cube costs ACT 0.33 against the expert's 0.23, noisy costs 0.07 where the expert loses 0.00, and the `slippery` row is inert in every table on this bench (bit-identical to nominal).
+- **ACT transfers with real losses, and the heavy and small cubes are the large ones.** Heavy costs ACT 0.34 against the expert's 0.32 (until 2026-12-28 it looked harmless, [correction](#corrections)), laggy costs 0.10 and weak 0.05 where the expert loses at most 0.01, the 18 mm wide cube costs ACT 0.33 against the expert's 0.23, noisy costs 0.07 where the expert loses 0.00, and the `slippery` row is inert in every table on this bench (bit-identical to nominal).
 
 <details><summary><b>Why imitation, the expert in two roles, and the three models</b></summary>
 
@@ -366,8 +366,10 @@ Mean ± std over evaluation seeds 1-4, 100 episodes each. What the table says:
   expert loses at most 0.01 on these.
 - **The heavy and small cubes cost the most.** Heavy costs ACT 0.34 against
   the expert's 0.32. The expert reads the true pose and loses about as much, so
-  this is probably not about seeing the cube; why the lift fails was not
-  measured. Small costs ACT 0.33 against the expert's 0.23. A smaller target in a
+  this is probably not about seeing the cube. The expert's failures are explained
+  [in the bench](https://github.com/AungKaung1928/so-arm100-sim/blob/main/docs/DETAILS.md#why-the-heavy-lift-fails):
+  its fixed finger lands on top of the cube during the descent. ACT learned from
+  this expert, but its own failures were not examined. Small costs ACT 0.33 against the expert's 0.23. A smaller target in a
   96x128 image may explain the difference; that was not tested.
 - **Slippery is inert, in every table on this bench.** Nominal and slippery
   are bit-identical here, for the expert, and in the RL gap tables. The
