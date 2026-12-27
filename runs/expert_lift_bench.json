@@ -1,6 +1,6 @@
 {
  "source": "github.com/AungKaung1928/so-arm100-sim runs/expert_success.json",
- "source_commit": "14a0f0b78c0d1bd0a6a44449dcbe9652ccfce149",
+ "source_commit": "23fd08a201c8249fb6f9ea3aa27d83c1a7d876b2",
  "note": "lift cells copied unchanged from the bench's scripted-expert run; the expert column of the held-out table",
  "episodes": 100,
  "seeds": 5,
@@ -11,8 +11,8 @@
    "n_episodes": 100
   },
   "heavy": {
-   "success_rate": 0.9019999999999999,
-   "success_std": 0.016431676725155,
+   "success_rate": 0.6100000000000001,
+   "success_std": 0.0406201920231798,
    "n_episodes": 100
   },
   "slippery": {
@@ -36,8 +36,8 @@
    "n_episodes": 100
   },
   "small": {
-   "success_rate": 0.732,
-   "success_std": 0.047644516998286424,
+   "success_rate": 0.7,
+   "success_std": 0.04999999999999999,
    "n_episodes": 100
   }
  }

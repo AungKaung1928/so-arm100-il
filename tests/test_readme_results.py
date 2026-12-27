@@ -102,6 +102,20 @@ def test_transfer_key_point_matches_json():
          f"{exp_loss:.2f}, the 9 mm cube costs ACT {cost(act, 'small'):.2f} against the expert's {cost(exp, 'small'):.2f}, "
          f"noisy costs {cost(act, 'noisy'):.2f} where the expert loses {cost(exp, 'noisy'):.2f}")
     assert s in FLAT, s
+    assert f"Heavy costs ACT {cost(act, 'heavy'):.2f} against the expert's {cost(exp, 'heavy'):.2f}" in FLAT
+
+
+def test_correction_2026_12_28_matches_runs():
+    act, exp = _load("eval_bc_act_lift.json"), _load("expert_lift_bench.json")["cells"]
+    old, new = act["cells_before_2026-12-28"], act["results"]
+    assert (f"| BC, `ACTLite` | {_ms(old['heavy'])} | {_ms(new['heavy'])} | "
+            f"{_ms(old['small'])} | {_ms(new['small'])} |") in README
+    assert f"| {_ms(exp['heavy'])} | 0.73 ± 0.05 | {_ms(exp['small'])} |" in README
+    image = _load("eval_bc_image_lift.json")
+    for k, c in image["partial_rerun_2026-12-28"]["cells"].items():
+        now = " / ".join(f"{x:.2f}" for x in c["per_seed"])
+        before = " / ".join(f"{x:.2f}" for x in image["results"][k]["per_seed"][1:3])
+        assert f"{k} {now} (before {before})" in FLAT, k
 
 
 def test_dagger_key_point_matches_json():

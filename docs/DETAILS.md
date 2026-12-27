@@ -24,7 +24,8 @@ Same 200 demonstrations, three ways to learn from them, lift on nominal physics,
 | `ACTLite`, 200 demos, 30 epochs | lift success, nominal | 0.75 ± 0.03 | 100 ep × 4 seeds, one training seed |
 | `ImagePolicy`, 200 demos, 30 epochs | lift success, nominal | 0.06 ± 0.01 | same protocol |
 | `ImagePolicy` + DAgger, 5 iterations | lift success, nominal | 0.12 ± 0.07 | 200 demos + 100 relabelled rollouts, 5,970 s wall |
-| `ACTLite` | lift success, `small` cube | 0.39 ± 0.06 | expert 0.73 ± 0.05 on the same cell |
+| `ACTLite` | lift success, `small` cube | 0.41 ± 0.03 | expert 0.70 ± 0.05 on the same cell |
+| `ACTLite` | lift success, `heavy` cube | 0.41 ± 0.04 | expert 0.61 ± 0.04 on the same cell |
 | `ACTLite` | lift success, `laggy` / `weak` | 0.64 ± 0.02 / 0.70 ± 0.04 | expert loses at most 0.01 on these |
 | `ACTLite`, scaling curve, 200 episodes | lift success, nominal | 0.51 ± 0.36 | 6 training seeds × 50 ep on demonstration scenes, 20 epochs; seeds 0.92 / 0.82 / 0.76 vs 0.24 / 0.18 / 0.12 |
 | `ImagePolicy`, scaling curve, 200 episodes | lift success, nominal | 0.05 ± 0.06 | 3 training seeds × 50 ep on demonstration scenes; val L1 0.181 → 0.036 from 10 to 200 episodes |
@@ -39,7 +40,7 @@ Same 200 demonstrations, three ways to learn from them, lift on nominal physics,
 - **More demonstrations do not rescue single-step cloning.** The image policy's validation L1 falls fivefold from 10 to 200 episodes (0.181 to 0.036) while its success stays between 0.01 and 0.05, whereas ACT's mean climbs 0.08, 0.24, 0.30, 0.41, 0.51 and has not levelled off at 200.
 - **The training seed is a bigger term than the dataset size.** At 200 episodes ACT's six seeds split into 0.92 / 0.82 / 0.76 and 0.24 / 0.18 / 0.12 with nothing between, so the 0.75 headline is one training seed and its ± over evaluation seeds understates the real uncertainty; validation L1 ordered the two groups at 200 episodes but not at 50 (L1 0.142 / 0.190 / 0.235 against success 0.76 / 0.04 / 0.44).
 - **DAgger helps the single-step policy, but little.** 0.06 → 0.12, three of four seeds above BC's best seed (about two standard errors, one training seed each), yet the per-iteration learner success 0.05 / 0.20 / 0.10 / 0.05 / 0.05 does not climb. The two runs also differ in epochs (30 for BC, 20 per DAgger iteration) and training seed (0 and 5).
-- **ACT transfers with real losses, and the small cube is a perception problem.** Heavy stays within noise of nominal, laggy costs 0.10 and weak 0.05 where the expert loses at most 0.01, the 9 mm cube costs ACT 0.36 against the expert's 0.20, noisy costs 0.07 where the expert loses 0.00, and the `slippery` row is inert in every table on this bench (bit-identical to nominal).
+- **ACT transfers with real losses, and the heavy and small cubes are the large ones.** Heavy costs ACT 0.34 against the expert's 0.32 (until 2026-12-28 it looked harmless, [correction](#corrections)), laggy costs 0.10 and weak 0.05 where the expert loses at most 0.01, the 9 mm cube costs ACT 0.33 against the expert's 0.23, noisy costs 0.07 where the expert loses 0.00, and the `slippery` row is inert in every table on this bench (bit-identical to nominal).
 
 <details><summary><b>Why imitation, the expert in two roles, and the three models</b></summary>
 
@@ -317,17 +318,22 @@ of the bench's `EVAL_PHYSICS`, 100 episodes x 4 seeds each (the expert column: 5
 demonstrations were recorded on nominal physics, so this is a transfer
 table, and the expert's own table from the bench is the reference.
 
-`nice -n 10 python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --out runs/eval_bc_image_lift.json --jobs 4 --budget-min 110`, and the same with `runs/bc_act_lift.pt` → `runs/eval_bc_act_lift.json`. `--budget-min` stops dispatch at the time budget and a rerun skips finished (physics, seed) units, so a long evaluation runs in chunks. These two files hold evaluation seeds 0-4 (`--first-seed 0`, the only choice when they were made); the tables use seeds 1-4.
+`nice -n 10 python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --out runs/eval_bc_image_lift.json --jobs 4 --budget-min 110`, and the same with `runs/bc_act_lift.pt` → `runs/eval_bc_act_lift.json`. `--budget-min` stops dispatch at the time budget and a rerun skips finished (physics, seed) units, so a long evaluation runs in chunks. These two files hold evaluation seeds 0-4, except ACT's `heavy` and `small` cells (seeds 1-4, run on 2026-12-28) (`--first-seed 0`, the only choice when they were made); the tables use seeds 1-4.
 
 | physics | expert (bench) | BC image | ACT |
 |---|---|---|---|
 | nominal | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.75 ± 0.03 |
-| heavy | 0.90 ± 0.02 | 0.03 ± 0.01 | 0.76 ± 0.03 |
+| heavy | 0.61 ± 0.04 | 0.03 ± 0.01 | 0.41 ± 0.04 |
 | slippery | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.75 ± 0.03 |
 | weak | 0.97 ± 0.02 | 0.00 ± 0.00 | 0.70 ± 0.04 |
 | laggy | 0.92 ± 0.03 | 0.00 ± 0.00 | 0.64 ± 0.02 |
 | noisy | 0.93 ± 0.02 | 0.07 ± 0.01 | 0.68 ± 0.02 |
-| small | 0.73 ± 0.05 | 0.01 ± 0.02 | 0.39 ± 0.06 |
+| small | 0.70 ± 0.05 | 0.01 ± 0.02 | 0.41 ± 0.03 |
+
+2026-12-28: BC image on `heavy` and `small` still shows the numbers from before the bench correction
+([Corrections](#corrections)). Seeds 1 and 2 are done on the corrected bench: heavy 0.03 / 0.03 (before 0.04 / 0.02),
+small 0.01 / 0.00 (before 0.01 / 0.01). Seeds 3 and 4 are not run. The command for all four:
+`python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --physics heavy small --seeds 4 --first-seed 1 --jobs 4 --out runs/eval_bc_image_lift_heavy_small.json`
 
 Servo fitted to real SO-100 data (`real_fit`: kp 0.78×, joint frictionloss 2.5×, from
 so-arm100-sim's real2sim fit; needs so-arm100-sim a6f1691 or later), added 2026-11-21,
@@ -354,13 +360,15 @@ Mean ± std over evaluation seeds 1-4, 100 episodes each. What the table says:
   on the same 3 scenes grows from 0.04-0.18 to 0.85-3.07 rad
   (`runs/compounding_error_act.json`), so on 3 scenes this distance to one expert
   run does not explain why `ACTLite` succeeds more often.
-- **ACT transfers, with three losses.** Heavy stays within noise of nominal.
-  Laggy costs 0.10, on all four seeds; noisy costs 0.07, on all four; weak
+- **ACT transfers, with real losses.** Laggy costs 0.10, on all
+  four seeds; noisy costs 0.07, on all four; weak
   costs 0.05 with two seeds unchanged, which four seeds do not settle. The
-  expert loses at most 0.01 on these. The small cube costs ACT 0.36 against
-  the expert's 0.20; a smaller
-  target in a 96x128 image is a perception problem the IK expert, which
-  reads the true pose, does not have.
+  expert loses at most 0.01 on these.
+- **The heavy and small cubes cost the most.** Heavy costs ACT 0.34 against
+  the expert's 0.32. The expert reads the true pose and loses about as much, so
+  this is probably not about seeing the cube; why the lift fails was not
+  measured. Small costs ACT 0.33 against the expert's 0.23. A smaller target in a
+  96x128 image may explain the difference; that was not tested.
 - **Slippery is inert, in every table on this bench.** Nominal and slippery
   are bit-identical here, for the expert, and in the RL gap tables. The
   bench's `dr.py` scales the cube's friction by 0.3, but MuJoCo takes the
@@ -419,6 +427,20 @@ Lift success, and the validation L1 of the action for the current step only (nor
 `scripts/chunk_ablation.py` holds the commands and writes `runs/chunk_ablation.json`.
 
 ## Corrections
+
+**2026-12-28, the heavy and small cubes kept the nominal cube's contact fields.** The bench wrote the new mass and size
+into the compiled MuJoCo model but did not refresh the fields MuJoCo derives from them (inverse weights, bounding
+volumes). Fixed in so-arm100-sim 23fd08a, which `requirements.txt` now pins. The saved `ACTLite` checkpoint was evaluated again on both cells; nothing was
+retrained, and the demonstrations were recorded on nominal physics, which the fault does not touch.
+
+| lift | `heavy` before | `heavy` now | `small` before | `small` now |
+|---|---|---|---|---|
+| scripted expert | 0.90 ± 0.02 | 0.61 ± 0.04 | 0.73 ± 0.05 | 0.70 ± 0.05 |
+| BC, `ACTLite` | 0.76 ± 0.03 | 0.41 ± 0.04 | 0.39 ± 0.06 | 0.41 ± 0.03 |
+
+"Heavy stays within noise of nominal" was wrong: it came from the fault. The old `ACTLite` cells are kept in
+`runs/eval_bc_act_lift.json` under `cells_before_2026-12-28`. BC image has seeds 1 and 2 only on the corrected bench,
+so its two table cells are still the old ones, with a note under the table.
 
 **2026-12-23, evaluation seed 0 replayed the demonstrations' scenes.** The recorder resets attempt `k` with seed `k`
 (0 to 217), and episode `j` of evaluation seed `s` resets with `s * 10_007 + j`, so evaluation seed 0 starts from

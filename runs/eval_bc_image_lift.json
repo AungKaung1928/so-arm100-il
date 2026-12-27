@@ -215,5 +215,33 @@
       "model_commit": "822c2d8f877dd166c5b7d3c9f7e3c3b6589473b7",
       "date": "2026-09-25 15:26"
     }
+  },
+  "partial_rerun_2026-12-28": {
+    "note": "heavy and small in results are from before the bench correction; seeds 3 and 4 not run on the corrected bench",
+    "so_arm100_sim_commit": "23fd08a201c8249fb6f9ea3aa27d83c1a7d876b2",
+    "cells": {
+      "heavy": {
+        "seeds": [
+          1,
+          2
+        ],
+        "n_episodes": 100,
+        "per_seed": [
+          0.03,
+          0.03
+        ]
+      },
+      "small": {
+        "seeds": [
+          1,
+          2
+        ],
+        "n_episodes": 100,
+        "per_seed": [
+          0.01,
+          0.0
+        ]
+      }
+    }
   }
 }
