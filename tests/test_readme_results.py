@@ -23,8 +23,10 @@ def test_heldout_table_matches_evals():
         c = [x.strip() for x in line.strip("|").split("|")]
         rows[c[0]] = c[2:]
     assert set(rows) == set(image) == set(act), sorted(rows)
+    old_bench = _load("eval_bc_image_lift.json")["partial_rerun_2026-12-28"]["cells"]
     for k, (ci, ca) in rows.items():
-        assert ci == _ms(image[k]), (k, ci, _ms(image[k]))
+        want = _ms(image[k]) + (" (old bench)" if k in old_bench else "")
+        assert ci == want, (k, ci, want)
         assert ca == _ms(act[k]), (k, ca, _ms(act[k]))
 
 

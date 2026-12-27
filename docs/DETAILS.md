@@ -318,17 +318,17 @@ of the bench's `EVAL_PHYSICS`, 100 episodes x 4 seeds each (the expert column: 5
 demonstrations were recorded on nominal physics, so this is a transfer
 table, and the expert's own table from the bench is the reference.
 
-`nice -n 10 python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --out runs/eval_bc_image_lift.json --jobs 4 --budget-min 110`, and the same with `runs/bc_act_lift.pt` → `runs/eval_bc_act_lift.json`. `--budget-min` stops dispatch at the time budget and a rerun skips finished (physics, seed) units, so a long evaluation runs in chunks. These two files hold evaluation seeds 0-4, except ACT's `heavy` and `small` cells (seeds 1-4, run on 2026-12-28) (`--first-seed 0`, the only choice when they were made); the tables use seeds 1-4.
+`nice -n 10 python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --out runs/eval_bc_image_lift.json --jobs 4 --budget-min 110`, and the same with `runs/bc_act_lift.pt` → `runs/eval_bc_act_lift.json`. `--budget-min` stops dispatch at the time budget and a rerun skips finished (physics, seed) units, so a long evaluation runs in chunks. These two files hold evaluation seeds 0-4 (`--first-seed 0`, the only choice when they were made), except ACT's `heavy` and `small` cells (seeds 1-4, run on 2026-12-28); the tables use seeds 1-4.
 
 | physics | expert (bench) | BC image | ACT |
 |---|---|---|---|
 | nominal | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.75 ± 0.03 |
-| heavy | 0.61 ± 0.04 | 0.03 ± 0.01 | 0.41 ± 0.04 |
+| heavy | 0.61 ± 0.04 | 0.03 ± 0.01 (old bench) | 0.41 ± 0.04 |
 | slippery | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.75 ± 0.03 |
 | weak | 0.97 ± 0.02 | 0.00 ± 0.00 | 0.70 ± 0.04 |
 | laggy | 0.92 ± 0.03 | 0.00 ± 0.00 | 0.64 ± 0.02 |
 | noisy | 0.93 ± 0.02 | 0.07 ± 0.01 | 0.68 ± 0.02 |
-| small | 0.70 ± 0.05 | 0.01 ± 0.02 | 0.41 ± 0.03 |
+| small | 0.70 ± 0.05 | 0.01 ± 0.02 (old bench) | 0.41 ± 0.03 |
 
 2026-12-28: BC image on `heavy` and `small` still shows the numbers from before the bench correction
 ([Corrections](#corrections)). Seeds 1 and 2 are done on the corrected bench: heavy 0.03 / 0.03 (before 0.04 / 0.02),
