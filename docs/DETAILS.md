@@ -436,7 +436,29 @@ demonstrations. The plan and the decision rule were written before the first run
 
 </details>
 
+### Why are 6 runs weak?
+
+What the saved files can and cannot answer. For each chunk-20 run: the loss of the last epoch against lift success.
+A pair is one good run (0.4 or more) and one weak run; in the right order means that the weak run has the higher loss.
+
+| chunk-20 runs | loss | good runs | weak runs | pairs in the right order |
+|---|---|---|---|---|
+| the 16 above (10 good, 6 weak) | training L1 | 0.054 to 0.060 | 0.065 to 0.074 | 60 of 60 |
+| | validation L1 | 0.124 to 0.154 | 0.150 to 0.168 | 56 of 60 |
+| 16 other runs, same demonstrations and seed numbers (9 good, 7 weak) | training L1 | 0.054 to 0.063 | 0.062 to 0.073 | 62 of 63 |
+| | validation L1 | 0.124 to 0.154 | 0.151 to 0.172 | 61 of 63 |
+
+The weak runs fit their own training frames worse, so they stopped at a poorer solution; they are not runs that learned the
+demonstrations and then failed only on new scenes. Validation loss is higher in the weak group too, but the groups overlap,
+so it cannot sort every run. The split by training loss was found after looking at the first 16 runs. The second set, from
+[so-arm100-world-model](https://github.com/AungKaung1928/so-arm100-world-model) (slice 11, the arm without the extra loss),
+was trained separately and shows it again: seed 11 lifts 0.67 in the first set and 0.07 in the second, and its training loss
+goes from 0.054 to 0.073. This is a link, not a cause: the files do not say what makes a run stop there, and nothing here tests
+whether longer training would help. It also holds only between runs of the same network and chunk length: chunk 1 has a much
+lower loss (0.016 to 0.018) and lifts less.
+
 Files: `runs/multiseed/results/` (one per run) and `runs/multiseed_table.json`, written by `kaggle/merge_multiseed.py`.
+The second set of 16 is `runs/multiseed/second_set.json`.
 
 ## Chunk-length ablation
 

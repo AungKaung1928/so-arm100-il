@@ -1,0 +1,101 @@
+{
+ "source": "so-arm100-world-model, slice 11, arm none: ACTLite chunk 20 trained by that repo's own loop on the same demonstrations; last epoch",
+ "rows": [
+  {
+   "train_seed": 0,
+   "success": 0.88,
+   "train_l1": 0.056658139823188174,
+   "val_l1": 0.12381703804105015
+  },
+  {
+   "train_seed": 1,
+   "success": 0.65,
+   "train_l1": 0.06254025054948238,
+   "val_l1": 0.14489688676041831
+  },
+  {
+   "train_seed": 2,
+   "success": 0.72,
+   "train_l1": 0.05616259726278494,
+   "val_l1": 0.14648044458771917
+  },
+  {
+   "train_seed": 3,
+   "success": 0.12,
+   "train_l1": 0.06205252595132509,
+   "val_l1": 0.15793347440655003
+  },
+  {
+   "train_seed": 4,
+   "success": 0.7,
+   "train_l1": 0.05677250962242394,
+   "val_l1": 0.14485400243409388
+  },
+  {
+   "train_seed": 5,
+   "success": 0.14,
+   "train_l1": 0.065642632581536,
+   "val_l1": 0.15139165661529783
+  },
+  {
+   "train_seed": 6,
+   "success": 0.61,
+   "train_l1": 0.05674520020864717,
+   "val_l1": 0.14445116044082165
+  },
+  {
+   "train_seed": 7,
+   "success": 0.77,
+   "train_l1": 0.05663825835026814,
+   "val_l1": 0.14887484998443767
+  },
+  {
+   "train_seed": 8,
+   "success": 0.75,
+   "train_l1": 0.05420950528779665,
+   "val_l1": 0.13984447941605577
+  },
+  {
+   "train_seed": 9,
+   "success": 0.17,
+   "train_l1": 0.06415154047421862,
+   "val_l1": 0.16092375756268398
+  },
+  {
+   "train_seed": 10,
+   "success": 0.71,
+   "train_l1": 0.05726414030024169,
+   "val_l1": 0.1539494508053677
+  },
+  {
+   "train_seed": 11,
+   "success": 0.07,
+   "train_l1": 0.0724773287876942,
+   "val_l1": 0.1685115166685798
+  },
+  {
+   "train_seed": 12,
+   "success": 0.13,
+   "train_l1": 0.07237665525946664,
+   "val_l1": 0.17220694359295366
+  },
+  {
+   "train_seed": 13,
+   "success": 0.18,
+   "train_l1": 0.06334249537162763,
+   "val_l1": 0.15202178896312982
+  },
+  {
+   "train_seed": 14,
+   "success": 0.62,
+   "train_l1": 0.06035568776431443,
+   "val_l1": 0.14718920005017638
+  },
+  {
+   "train_seed": 15,
+   "success": 0.08,
+   "train_l1": 0.07348719364830975,
+   "val_l1": 0.15451046899639817
+  }
+ ]
+}
