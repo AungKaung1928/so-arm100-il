@@ -176,3 +176,40 @@ def test_corrections_overlap_and_before_after_table():
                      ("BC, `ACTLite`", _load("eval_bc_act_lift.json")["results"]["nominal"])):
         old = f"{r['success_rate']:.2f} ± {r['success_std']:.2f}"
         assert f"| {label} | {old} | {_ms(r)} |" in README, label
+
+
+def test_details_sentences_restate_the_run_files():
+    """Results the page repeats in prose: expert cells, held-out losses, DAgger curve, frames, parameters, loss range."""
+    image, act = _load("eval_bc_image_lift.json")["results"], _load("eval_bc_act_lift.json")["results"]
+    cells = _load("expert_lift_bench.json")["cells"]
+    d, bc, a = _load("dagger_image_lift.json"), _load("bc_image_lift.json"), _load("bc_act_lift.json")
+    log, params = _load("recording_log_lift_red.json"), _load("policy_latency.json")["policies"]
+    curve = {r["size"]: [x["val_l1"] for x in _load("scaling_image.json")["rows"] if x["size"] == r["size"]]
+             for r in _load("scaling_image.json")["rows"]}
+    val = {n: f"{sum(v) / len(v):.3f}" for n, v in curve.items()}
+    m = lambda r: fresh(r)["success_rate"]
+    loss = {k: f"{m(act['nominal']) - m(act[k]):.2f}" for k in act}
+    expert = {k: f"{cells['nominal']['success_rate'] - cells[k]['success_rate']:.2f}" for k in cells}
+    learner = " / ".join(f"{i['learner_success']:.2f}" for i in d["iters"])
+    per_seed = lambda r: " ".join(f"{s:.2f}" for s in fresh(r)["per_seed"])
+    count = lambda p: f"{p['params']:,}"
+    for want in (
+        f"`small` cube | {_ms(act['small'])} | expert {_ms(cells['small'])} on the same cell",
+        f"`heavy` cube | {_ms(act['heavy'])} | expert {_ms(cells['heavy'])} on the same cell",
+        f"Heavy costs ACT {loss['heavy']} against the expert's {expert['heavy']} (until",
+        f"laggy costs {loss['laggy']} and weak {loss['weak']} where the expert loses at most {max(expert['laggy'], expert['weak'])}",
+        f"cube costs ACT {loss['small']} against the expert's {expert['small']}, noisy costs {loss['noisy']} where",
+        f"(laggy −{loss['laggy']}, noisy −{loss['noisy']}, weak −{loss['weak']})",
+        f"Laggy costs {loss['laggy']}, on all four seeds; noisy costs {loss['noisy']}, on all four; weak costs {loss['weak']} with",
+        f"{learner}. The aggregate grew from {log['frames']:,} to {d['iters'][-1]['frames_total']:,} frames",
+        f"from {m(image['nominal']):.2f} to {m(d['final']):.2f}: per seed {per_seed(d['final'])} against BC's {per_seed(image['nominal'])},",
+        f"BC trains {bc['epochs']} epochs from seed {bc['seed']}",
+        f"The networks differ too ({count(params['image'])} and {count(params['act'])} parameters)",
+        f"val L1 {val[10]} → {val[200]} from 10 to 200 episodes",
+        f"from 10 to 200 episodes ({val[10]} to {val[200]})",
+        f"vs {_ms(act['nominal'])} nominal, a drop inside",
+        f"`ImagePolicy` lifts {m(image['nominal']):.2f} on nominal, `ACTLite` {m(act['nominal']):.2f}.",
+        f"expert attempts (0.92), {log['frames']:,} frames",
+        f"training, {a['n_episodes_used']} episodes, {a['epochs']} epochs, {a['threads']} threads",
+    ):
+        assert want in FLAT, want
