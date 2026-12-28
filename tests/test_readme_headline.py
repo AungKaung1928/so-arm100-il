@@ -42,11 +42,10 @@ def test_headline_table():
 
 
 def test_first_sentence():
-    act = fresh(_load("eval_bc_act_lift.json")["results"]["nominal"])["success_rate"]
-    image = fresh(_load("eval_bc_image_lift.json")["results"]["nominal"])["success_rate"]
-    dagger = fresh(_load("dagger_image_lift.json")["final"])["success_rate"]
-    assert (f"lifts the cube {act:.2f} of the time (one training seed) where single-step behaviour "
-            f"cloning reaches {image:.2f} and DAgger {dagger:.2f}") in FLAT
+    one, many = _load("multiseed_table.json")["arms"]
+    assert (one["chunk"], many["chunk"]) == (1, _act_chunk()) and one["n_train_seeds"] == many["n_train_seeds"] == 16
+    assert (f"an ACT-style policy that predicts {many['chunk']} actions at a time lifts the cube {many['mean']:.2f} of the time, "
+            f"averaged over 16 training seeds; the same network with one action reaches {one['mean']:.2f}.") in FLAT
 
 
 def test_training_variability_reads_the_retrained_runs():
@@ -62,16 +61,11 @@ def test_training_variability_reads_the_retrained_runs():
             assert evals[-1]["seeds"] == [1, 2, 3, 4] and evals[-1]["n_episodes"] == 25
         rates[chunk] = [e["success_rate"] for e in evals]
         mean[chunk] = sum(rates[chunk]) / 3
-    a, b, c = (f"{r:.2f}" for r in rates[20])
-    assert (f"({run['n_episodes_used']} demonstrations, {run['epochs']} epochs, chunk 20): {a}, {b} and {c} for training "
-            f"seeds 0, 1 and 2, mean {mean[20]:.2f}, each on 25 episodes × 4 evaluation seeds. The one difference is "
-            f"{run['threads']} CPU threads instead of {published['threads']}") in FLAT
-    a, b, c = (f"{r:.2f}" for r in rates[1])
-    assert f"chunk 1: {a}, {b} and {c}, mean {mean[1]:.2f}. Chunking helps" in FLAT
+    assert (f"with 3 training seeds gave {mean[20]:.2f} for chunk 20 and {mean[1]:.2f} for chunk 1") in FLAT
     # "the training seed changes the result more than the evaluation seeds do" (evals: chunk 20)
     assert max(rates[20]) - min(rates[20]) > max(max(e["per_seed"]) - min(e["per_seed"]) for e in evals)
-    # "one of the better runs"
-    assert fresh(_load("eval_bc_act_lift.json")["results"]["nominal"])["success_rate"] > mean[20] + 0.1
+    table = fresh(_load("eval_bc_act_lift.json")["results"]["nominal"])["success_rate"]
+    assert f"The {table:.2f} in the table is one run, not the average." in FLAT
 
 
 def test_correction_line():
