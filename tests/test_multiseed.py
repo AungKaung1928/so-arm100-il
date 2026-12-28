@@ -26,11 +26,12 @@ def fake(monkeypatch, tmp_path):
         with open(ckpt, "w") as f:
             f.write(f"weights {chunk} {seed}")
         R.write_json(ckpt[:-3] + ".json", {"ckpt_sha256": R.sha256_file(ckpt), "data_sha256": "d", "wall_s": 1.0,
-                                           "history": [{"train_l1": 0.1, "val_l1": 0.2}]})
+                                           "history": [{"train_l1": 0.9, "val_l1": 0.8}, {"train_l1": 0.1, "val_l1": 0.2}]})
 
     def run_unit(ckpt, m, task, phys, seed, episodes, kw):
+        assert (m, task, phys) == (0.1, "lift:red", "nominal")
         calls.append(("eval", os.path.basename(ckpt)[:-3], seed))
-        return {"physics": phys, "seed": seed, "wall_s": 1.0, "episodes": [{"success": j % 2 == 0} for j in range(episodes)]}
+        return {"physics": phys, "seed": seed, "wall_s": 1.0, "episodes": [{"success": seed == 1 or j % 2 == 0} for j in range(episodes)]}
 
     monkeypatch.setattr(R, "make_settings", lambda a: {"epochs": a.epochs})
     monkeypatch.setattr(R, "record", lambda out, demos: out)
@@ -54,7 +55,8 @@ def test_full_run_then_nothing_left(fake):
     done, calls = go()
     assert done and len(calls) == 4 + 8
     r = R.read_json(f"{out}/results/c20_s1.json")
-    assert (r["chunk"], r["train_seed"], r["success"], r["per_eval_seed"]) == (20, 1, 0.5, [0.5, 0.5])
+    assert (r["chunk"], r["train_seed"], r["success"], r["per_eval_seed"]) == (20, 1, 0.75, [1.0, 0.5])
+    assert (r["train_l1"], r["val_l1"]) == (0.1, 0.2)             # the last epoch
     assert go() == (True, [])
 
 
@@ -119,6 +121,26 @@ def test_merge_table_and_decision(tmp_path):
     assert m["difference"]["mean"] == pytest.approx(0.45) and 0.1 <= lo < 0.45 < hi <= 0.8
     assert m["decision"].startswith("chunking helps in this setup")
     assert "| 20 | 4 | 0.50 |" in M.table(m) and "2 of 4" in M.table(m)
+
+
+def test_a_run_at_exactly_the_limit_is_not_under_it(tmp_path):
+    _results(tmp_path, {1: [0.0, 0.1], 20: [0.4, 0.39]})
+    assert M.merge(M.load(tmp_path), range(2))["arms"][1]["runs_under_0.4"] == 1
+
+
+def test_train_one_trains_the_chunk_and_seed_it_was_asked_for(monkeypatch, tmp_path):
+    asked = []
+
+    def train(eps, kind, **kw):
+        asked.append((kind, kw["chunk"], kw["seed"], kw["epochs"]))
+        return None, None, []
+
+    monkeypatch.setattr(R, "train", train)
+    monkeypatch.setattr(R, "save_checkpoint", lambda path, *a: open(path, "w").close())
+    a = R.parse(["--epochs", "7"])
+    for chunk, seed in ((1, 3), (20, 5)):
+        R.train_one([], chunk, seed, a, str(tmp_path / "ckpt" / f"c{chunk}_s{seed}.pt"))
+    assert asked == [("act", 1, 3, 7), ("act", 20, 5, 7)]
 
 
 def test_merge_uses_complete_pairs_and_gives_no_early_decision(tmp_path):

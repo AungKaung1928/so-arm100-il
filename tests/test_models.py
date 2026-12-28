@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from so_arm100_il.models import (ACTLite, ImagePolicy, StateMLP, TemporalEnsembler, build,
+from so_arm100_il.models import (ACTLite, ImagePolicy, SpatialSoftArgmax, StateMLP, TemporalEnsembler, build,
                                  masked_l1)
 
 
@@ -59,3 +59,9 @@ def test_ensembler_m_zero_is_plain_mean_and_buffer_expires():
     assert torch.allclose(a, torch.full((6,), 2.0))     # mean of 0 (old) and 4 (new)
     ens.step(torch.ones(2, 6) * 8)
     assert len(ens._preds) == 2                         # the first chunk has expired
+
+
+def test_soft_argmax_gives_u_across_and_v_down():
+    x = torch.zeros(1, 1, 5, 9)
+    x[0, 0, 4, 2] = 100.0                         # last row, third of nine columns
+    assert torch.allclose(SpatialSoftArgmax()(x)[0, 0], torch.tensor([-0.5, 1.0]), atol=1e-4)

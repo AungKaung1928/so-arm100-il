@@ -50,8 +50,11 @@ def test_chunk_windows_pad_with_last_action_and_mask():
 
 
 def test_chunk_one_has_no_padding_and_no_image_when_asked():
-    ds = FrameDataset([make_episode(4, 0, with_image=False)],
-                      compute_stats([make_episode(4, 0)]), chunk=1)
+    ep = make_episode(4, 0, with_image=False)
+    st = compute_stats([ep])
+    ds = FrameDataset([ep], st, chunk=1)
     s, img, a, m = ds[2]
     assert a.shape == (1, 6) and m.tolist() == [False] and img.numel() == 0
     assert ds.image is None
+    # frame t is paired with action t
+    assert np.allclose(denormalize(ds.action[:, 0].numpy(), st.action_mean, st.action_std), ep.action, atol=1e-4)

@@ -6,7 +6,7 @@ import torch
 
 from so_arm100_il.data import Stats
 from so_arm100_il.models import TemporalEnsembler, build
-from so_arm100_il.policy import LearnedPolicy, load_checkpoint, save_checkpoint
+from so_arm100_il.policy import LearnedPolicy, load_checkpoint, policy_factory_from_checkpoint, save_checkpoint
 
 
 class Echo(torch.nn.Module):
@@ -94,3 +94,11 @@ def test_checkpoint_gives_the_same_action(tmp_path):
     obs = {"state": np.random.default_rng(2).normal(size=15).astype(np.float32)}
     assert cfg == {"note": 1} and not m2.training
     assert np.array_equal(LearnedPolicy(model, st).act(obs), LearnedPolicy(m2, st2).act(obs))
+
+
+def test_factory_passes_the_ensemble_weight(tmp_path):
+    kw = {"chunk": 3, "keypoints": 4, "d_model": 32, "ff": 64}
+    model = build("act", **kw)
+    model.init_kwargs = kw
+    p = save_checkpoint(str(tmp_path / "a.pt"), model, IDENTITY, {})
+    assert [policy_factory_from_checkpoint(p, m)[0](None).ens.m for m in (0.0, 0.7)] == [0.0, 0.7]

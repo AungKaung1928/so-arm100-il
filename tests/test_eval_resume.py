@@ -1,6 +1,7 @@
 """eval_policy.py splits the protocol into (physics, seed) units. The merged
 result must equal the bench's own evaluate(), serial or parallel, fresh or
 resumed from saved units."""
+import json
 import os
 
 import numpy as np
@@ -72,3 +73,22 @@ def test_budget_stops_then_rerun_completes(tmp_path):
     full = E.run_all(ckpt, "lift:red", PHYS, 2, 2, kw, parts=parts, log=lambda *_: None)
     fresh = E.run_all(ckpt, "lift:red", PHYS, 2, 2, kw, log=lambda *_: None)
     _same(fresh, full)
+
+
+def _unit(seed, successes):
+    eps = [{"success": bool(s), "first_success": 5 if s else None, "return": 0.0, "steps": 10} for s in successes]
+    return {"physics": "nominal", "seed": seed, "episodes": eps, "wall_s": 1.0}
+
+
+def test_merged_rate_is_the_mean_of_the_seeds_with_the_sample_std():
+    r = E.merge_units("lift:red", "nominal", 4, [_unit(2, [1, 1, 1, 0]), _unit(1, [1, 0, 0, 0])])
+    assert r["seeds"] == [1, 2] and r["per_seed"] == [0.25, 0.75]
+    assert r["success_rate"] == 0.5
+    assert abs(r["success_std"] - 0.5 / 2 ** 0.5) < 1e-12          # divided by n - 1
+
+
+def test_units_with_another_episode_count_are_run_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, "run_unit", lambda ckpt, m, task, phys, seed, n, kw: _unit(seed, [1] * n))
+    go = lambda n: E.run_all("x", "lift:red", ("nominal",), n, 1, {}, parts=str(tmp_path), log=lambda *_: None)
+    go(2)
+    assert go(3)["nominal"]["steps_mean"] == 10 and len(json.load(open(tmp_path / "nominal_s0.json"))["episodes"]) == 3
