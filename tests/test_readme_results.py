@@ -23,10 +23,8 @@ def test_heldout_table_matches_evals():
         c = [x.strip() for x in line.strip("|").split("|")]
         rows[c[0]] = c[2:]
     assert set(rows) == set(image) == set(act), sorted(rows)
-    old_bench = _load("eval_bc_image_lift.json")["partial_rerun_2026-12-28"]["cells"]
     for k, (ci, ca) in rows.items():
-        want = _ms(image[k]) + (" (old bench)" if k in old_bench else "")
-        assert ci == want, (k, ci, want)
+        assert ci == _ms(image[k]), (k, ci, _ms(image[k]))
         assert ca == _ms(act[k]), (k, ca, _ms(act[k]))
 
 
@@ -108,16 +106,12 @@ def test_transfer_key_point_matches_json():
 
 
 def test_correction_2026_12_28_matches_runs():
-    act, exp = _load("eval_bc_act_lift.json"), _load("expert_lift_bench.json")["cells"]
-    old, new = act["cells_before_2026-12-28"], act["results"]
-    assert (f"| BC, `ACTLite` | {_ms(old['heavy'])} | {_ms(new['heavy'])} | "
-            f"{_ms(old['small'])} | {_ms(new['small'])} |") in README
+    exp = _load("expert_lift_bench.json")["cells"]
+    for label, name in (("`ACTLite`", "eval_bc_act_lift.json"), ("`ImagePolicy`", "eval_bc_image_lift.json")):
+        old, new = _load(name)["cells_before_2026-12-28"], _load(name)["results"]
+        assert (f"| BC, {label} | {_ms(old['heavy'])} | {_ms(new['heavy'])} | "
+                f"{_ms(old['small'])} | {_ms(new['small'])} |") in README
     assert f"| {_ms(exp['heavy'])} | 0.73 ± 0.05 | {_ms(exp['small'])} |" in README
-    image = _load("eval_bc_image_lift.json")
-    for k, c in image["partial_rerun_2026-12-28"]["cells"].items():
-        now = " / ".join(f"{x:.2f}" for x in c["per_seed"])
-        before = " / ".join(f"{x:.2f}" for x in image["results"][k]["per_seed"][1:3])
-        assert f"{k} {now} (before {before})" in FLAT, k
 
 
 def test_dagger_key_point_matches_json():

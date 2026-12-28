@@ -318,22 +318,17 @@ of the bench's `EVAL_PHYSICS`, 100 episodes x 4 seeds each (the expert column: 5
 demonstrations were recorded on nominal physics, so this is a transfer
 table, and the expert's own table from the bench is the reference.
 
-`nice -n 10 python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --out runs/eval_bc_image_lift.json --jobs 4 --budget-min 110`, and the same with `runs/bc_act_lift.pt` → `runs/eval_bc_act_lift.json`. `--budget-min` stops dispatch at the time budget and a rerun skips finished (physics, seed) units, so a long evaluation runs in chunks. These two files hold evaluation seeds 0-4 (`--first-seed 0`, the only choice when they were made), except ACT's `heavy` and `small` cells (seeds 1-4, run on 2026-12-28); the tables use seeds 1-4.
+`nice -n 10 python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --out runs/eval_bc_image_lift.json --jobs 4 --budget-min 110`, and the same with `runs/bc_act_lift.pt` → `runs/eval_bc_act_lift.json`. `--budget-min` stops dispatch at the time budget and a rerun skips finished (physics, seed) units, so a long evaluation runs in chunks. These two files hold evaluation seeds 0-4 (`--first-seed 0`, the only choice when they were made), except the `heavy` and `small` cells (seeds 1-4, run again on 2026-12-28 with `--physics heavy small --seeds 4 --first-seed 1`); the tables use seeds 1-4.
 
 | physics | expert (bench) | BC image | ACT |
 |---|---|---|---|
 | nominal | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.75 ± 0.03 |
-| heavy | 0.61 ± 0.04 | 0.03 ± 0.01 (old bench) | 0.41 ± 0.04 |
+| heavy | 0.61 ± 0.04 | 0.04 ± 0.01 | 0.41 ± 0.04 |
 | slippery | 0.93 ± 0.02 | 0.06 ± 0.01 | 0.75 ± 0.03 |
 | weak | 0.97 ± 0.02 | 0.00 ± 0.00 | 0.70 ± 0.04 |
 | laggy | 0.92 ± 0.03 | 0.00 ± 0.00 | 0.64 ± 0.02 |
 | noisy | 0.93 ± 0.02 | 0.07 ± 0.01 | 0.68 ± 0.02 |
-| small | 0.70 ± 0.05 | 0.01 ± 0.02 (old bench) | 0.41 ± 0.03 |
-
-2026-12-28: BC image on `heavy` and `small` still shows the numbers from before the bench correction
-([Corrections](#corrections)). Seeds 1 and 2 are done on the corrected bench: heavy 0.03 / 0.03 (before 0.04 / 0.02),
-small 0.01 / 0.00 (before 0.01 / 0.01). Seeds 3 and 4 are not run. The command for all four:
-`python eval_policy.py --ckpt runs/bc_image_lift.pt --task lift:red --physics heavy small --seeds 4 --first-seed 1 --jobs 4 --out runs/eval_bc_image_lift_heavy_small.json`
+| small | 0.70 ± 0.05 | 0.01 ± 0.01 | 0.41 ± 0.03 |
 
 Servo fitted to real SO-100 data (`real_fit`: kp 0.78×, joint frictionloss 2.5×, from
 so-arm100-sim's real2sim fit; needs so-arm100-sim a6f1691 or later), added 2026-11-21,
@@ -432,17 +427,17 @@ Lift success, and the validation L1 of the action for the current step only (nor
 
 **2026-12-28, the heavy and small cubes kept the nominal cube's contact fields.** The bench wrote the new mass and size
 into the compiled MuJoCo model but did not refresh the fields MuJoCo derives from them (inverse weights, bounding
-volumes). Fixed in so-arm100-sim 23fd08a, which `requirements.txt` now pins. The saved `ACTLite` checkpoint was evaluated again on both cells; nothing was
+volumes). Fixed in so-arm100-sim 23fd08a, which `requirements.txt` now pins. Both saved image policies were evaluated again on both cells; nothing was
 retrained, and the demonstrations were recorded on nominal physics, which the fault does not touch.
 
 | lift | `heavy` before | `heavy` now | `small` before | `small` now |
 |---|---|---|---|---|
 | scripted expert | 0.90 ± 0.02 | 0.61 ± 0.04 | 0.73 ± 0.05 | 0.70 ± 0.05 |
 | BC, `ACTLite` | 0.76 ± 0.03 | 0.41 ± 0.04 | 0.39 ± 0.06 | 0.41 ± 0.03 |
+| BC, `ImagePolicy` | 0.03 ± 0.01 | 0.04 ± 0.01 | 0.01 ± 0.02 | 0.01 ± 0.01 |
 
-"Heavy stays within noise of nominal" was wrong: it came from the fault. The old `ACTLite` cells are kept in
-`runs/eval_bc_act_lift.json` under `cells_before_2026-12-28`. BC image has seeds 1 and 2 only on the corrected bench,
-so its two table cells are still the old ones, with a note under the table.
+"Heavy stays within noise of nominal" was wrong: it came from the fault. The old cells are kept in
+`runs/eval_bc_act_lift.json` and `runs/eval_bc_image_lift.json` under `cells_before_2026-12-28`.
 
 **2026-12-23, evaluation seed 0 replayed the demonstrations' scenes.** The recorder resets attempt `k` with seed `k`
 (0 to 217), and episode `j` of evaluation seed `s` resets with `s * 10_007 + j`, so evaluation seed 0 starts from
