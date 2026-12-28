@@ -36,9 +36,9 @@ Same 200 demonstrations, three ways to learn from them, lift on nominal physics,
 
 ### Key points
 
-- **Chunking helps in this setup, and the training seed decides how much.** Same `ACTLite`, same demonstrations, 3 training seeds: chunk 20 lifts 0.58 on average (0.73, 0.28, 0.73), chunk 1 0.08 (0.08, 0.03, 0.13) ([ablation](#chunk-length-ablation)). The published checkpoint's 0.75 is one of the better runs. Closed loop, the single-step `ImagePolicy`'s worst-joint error against the expert grows from 0.11-0.29 rad in the first 10 steps to 1.01-3.73 rad by step 60-150.
+- **Chunking helps in this setup, and the training seed decides how much.** Same `ACTLite`, same demonstrations, 16 training seeds: chunk 20 lifts 0.48 on average, chunk 1 0.10, and 6 of the 16 chunk-20 runs stay under 0.4 ([all runs](#16-training-seeds)). The published checkpoint's 0.75 is one of the better runs. Closed loop, the single-step `ImagePolicy`'s worst-joint error against the expert grows from 0.11-0.29 rad in the first 10 steps to 1.01-3.73 rad by step 60-150.
 - **More demonstrations do not rescue single-step cloning.** The image policy's validation L1 falls fivefold from 10 to 200 episodes (0.181 to 0.036) while its success stays between 0.01 and 0.05, whereas ACT's mean climbs 0.08, 0.24, 0.30, 0.41, 0.51 and has not levelled off at 200.
-- **The training seed is a bigger term than the dataset size.** At 200 episodes ACT's six seeds split into 0.92 / 0.82 / 0.76 and 0.24 / 0.18 / 0.12 with nothing between, so the 0.75 headline is one training seed and its ± over evaluation seeds understates the real uncertainty; validation L1 ordered the two groups at 200 episodes but not at 50 (L1 0.142 / 0.190 / 0.235 against success 0.76 / 0.04 / 0.44).
+- **The training seed is a bigger term than the dataset size.** At 200 episodes ACT's six seeds split into 0.92 / 0.82 / 0.76 and 0.24 / 0.18 / 0.12 with nothing between, so the 0.75 in the tables is one training seed and its ± over evaluation seeds understates the real uncertainty; validation L1 ordered the two groups at 200 episodes but not at 50 (L1 0.142 / 0.190 / 0.235 against success 0.76 / 0.04 / 0.44).
 - **DAgger helps the single-step policy, but little.** 0.06 → 0.12, three of four seeds above BC's best seed (about two standard errors, one training seed each), yet the per-iteration learner success 0.05 / 0.20 / 0.10 / 0.05 / 0.05 does not climb. The two runs also differ in epochs (30 for BC, 20 per DAgger iteration) and training seed (0 and 5).
 - **ACT transfers with real losses, and the heavy and small cubes are the large ones.** Heavy costs ACT 0.34 against the expert's 0.32 (until 2026-12-28 it looked harmless, [correction](#corrections)), laggy costs 0.10 and weak 0.05 where the expert loses at most 0.01, the 18 mm wide cube costs ACT 0.33 against the expert's 0.23, noisy costs 0.07 where the expert loses 0.00, and the `slippery` row is inert in every table on this bench (bit-identical to nominal).
 
@@ -57,11 +57,11 @@ proprio vector and a 96x128 front-camera image, and nothing else.
 **Status: measured.** Recording, training, the held-out physics table, DAgger
 and the scaling curve for all three models are filled from their JSONs;
 none is typed by hand. Headline: from the same 200 scripted demonstrations
-an ACT-style chunked policy lifts the cube 0.75 of the time against 0.06
-for single-step cloning (expert 0.93), and in the scaling curve more
-demonstrations do not help single-step cloning while ACT is still climbing
-at 200. One training seed per table except the scaling curve (three, six
-for ACT), and the scaling curve shows that the training seed matters a lot.
+an ACT-style policy with chunks of 20 actions lifts the cube 0.48 of the time on average over
+16 training seeds, against 0.10 for the same network with one action (expert 0.93).
+In the scaling curve more demonstrations do not help single-step cloning while ACT is still climbing
+at 200. The other tables use one training seed, except the scaling curve (three, six
+for ACT).
 
 ### The expert, twice
 
@@ -391,7 +391,54 @@ shipped; the script's docstring has the download URL.
 
 </details>
 
+## 16 training seeds
+
+The same comparison with training seeds 0 to 15, chunk 1 and chunk 20 for each seed, 100 fresh scenes per run (25 episodes ×
+evaluation seeds 1-4). Training and evaluation ran on Kaggle (T4 GPU, two notebooks) with the laptop's own 200
+demonstrations. The plan and the decision rule were written before the first run: [kaggle/PLAN.md](../kaggle/PLAN.md).
+
+| chunk | training seeds | mean success | 95 % interval | lowest / highest run | runs under 0.4 | 95 % interval |
+|---|---|---|---|---|---|---|
+| 1 | 16 | 0.10 | 0.07 to 0.14 | 0.01 / 0.26 | 16 of 16 | 0.81 to 1.00 |
+| 20 | 16 | 0.48 | 0.34 to 0.61 | 0.06 / 0.87 | 6 of 16 | 0.18 to 0.61 |
+
+- Difference +0.38, 95 % interval 0.25 to 0.50. **By the rule: chunking helps in this setup, by at least 0.25.**
+- Chunk 20 is better for 14 of the 16 seeds. For seeds 9 and 13 it is worse, by 0.03 and 0.06.
+- The chunk-20 runs form two groups: ten at 0.63 to 0.87 and six at 0.06 to 0.32, nothing between. No run sits near the average.
+- The three laptop seeds below gave 0.58 for chunk 20; the average over 16 is lower. Single seeds cannot be compared
+  between the laptop and Kaggle: the same training seed gives another network there.
+- Limits: one task on nominal physics in simulation, one small network, 30 epochs. Chunk 20 also trains on 20 future steps and
+  averages overlapping chunks, and this test does not separate those. With 16 seeds in two groups the intervals are a little too narrow.
+
+<details>
+<summary>All 32 runs</summary>
+
+| training seed | chunk 1 | chunk 20 | difference |
+|---|---|---|---|
+| 0 | 0.13 | 0.73 | +0.60 |
+| 1 | 0.01 | 0.63 | +0.62 |
+| 2 | 0.16 | 0.70 | +0.54 |
+| 3 | 0.02 | 0.14 | +0.12 |
+| 4 | 0.05 | 0.71 | +0.66 |
+| 5 | 0.09 | 0.32 | +0.23 |
+| 6 | 0.12 | 0.63 | +0.51 |
+| 7 | 0.26 | 0.87 | +0.61 |
+| 8 | 0.03 | 0.63 | +0.60 |
+| 9 | 0.09 | 0.06 | -0.03 |
+| 10 | 0.09 | 0.69 | +0.60 |
+| 11 | 0.07 | 0.67 | +0.60 |
+| 12 | 0.02 | 0.07 | +0.05 |
+| 13 | 0.16 | 0.10 | -0.06 |
+| 14 | 0.25 | 0.64 | +0.39 |
+| 15 | 0.12 | 0.14 | +0.02 |
+
+</details>
+
+Files: `runs/multiseed/results/` (one per run) and `runs/multiseed_table.json`, written by `kaggle/merge_multiseed.py`.
+
 ## Chunk-length ablation
+
+The earlier comparison: 3 training seeds on the laptop, with its own rule. [16 training seeds](#16-training-seeds) replace it as the headline.
 
 `ACTLite` with chunk 1 against chunk 20: same network, 200 demonstrations, 30 epochs, training seeds
 0, 1 and 2, each scored on 25 episodes × evaluation seeds 1-4 (100 fresh scenes). A chunk of 1 has nothing to

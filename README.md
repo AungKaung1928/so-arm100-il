@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/AungKaung1928/so-arm100-il/actions/workflows/ci.yml/badge.svg)](https://github.com/AungKaung1928/so-arm100-il/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-blue)](.github/workflows/ci.yml)
 
-Imitation learning on the [SO-ARM100 MuJoCo bench](https://github.com/AungKaung1928/so-arm100-sim), CPU only: from the same 200 scripted demonstrations, an ACT-style chunked policy lifts the cube 0.75 of the time (one training seed) where single-step behaviour cloning reaches 0.06 and DAgger 0.12.
+Imitation learning on the [SO-ARM100 MuJoCo bench](https://github.com/AungKaung1928/so-arm100-sim). From the same 200 scripted demonstrations, an ACT-style policy that predicts 20 actions at a time lifts the cube 0.48 of the time, averaged over 16 training seeds; the same network with one action reaches 0.10. The average hides two groups: 10 of the 16 runs reach 0.63 to 0.87, the other 6 stay at 0.32 or below.
 
 <img src="out/scaling_all.png" width="720" alt="Lift success against the number of scripted demonstrations for the state, image and ACT-style models, with single training seeds as faint points">
 
@@ -17,11 +17,11 @@ Lift on nominal physics, 100 episodes × 4 evaluation seeds, mean ± sd over see
 
 Training variability of `ACTLite`:
 
-- Retrained with the same settings (200 demonstrations, 30 epochs, chunk 20): 0.73, 0.28 and 0.73 for training seeds 0, 1 and 2, mean 0.58, each on 25 episodes × 4 evaluation seeds. The one difference is 2 CPU threads instead of 4.
-- The same network with chunk 1: 0.08, 0.03 and 0.13, mean 0.08. Chunking helps in this setup ([rule and table](docs/DETAILS.md#chunk-length-ablation)).
+- 16 training seeds, 100 fresh scenes each: chunk 20 averages 0.48 (95 % interval 0.34 to 0.61), chunk 1 averages 0.10 (0.07 to 0.14). Difference +0.38 (0.25 to 0.50), so by the [rule written before the runs](kaggle/PLAN.md#decision-rule) chunking helps in this setup, by at least 0.25 ([all 32 runs](docs/DETAILS.md#16-training-seeds)). They were trained and evaluated on Kaggle (T4 GPU); every other number here comes from a laptop CPU.
+- Earlier laptop runs with 3 training seeds gave 0.58 for chunk 20 and 0.08 for chunk 1 ([table](docs/DETAILS.md#chunk-length-ablation)).
 - Older 20-epoch runs: at 200 demonstrations `ACTLite` spans 0.08 to 0.60 across 6 training seeds on fresh scenes, mean 0.38. The same six networks score 0.12 to 0.92, mean 0.51, on the demonstrations' own scenes ([comparison](docs/DETAILS.md#the-same-six-networks-on-fresh-scenes)).
 - The 20-epoch scaling curve of `ACTLite` on fresh scenes, 6 training seeds per size: mean 0.06, 0.17, 0.22, 0.33, 0.38 for 10, 25, 50, 100, 200 demonstrations, against 0.08, 0.24, 0.30, 0.41, 0.51 on the demonstrations' own scenes ([table](docs/DETAILS.md#the-whole-curve-on-fresh-scenes)).
-- The training seed changes the result more than the evaluation seeds do, so 0.75 is one run and not an average: it is one of the better runs.
+- The training seed changes the result more than the evaluation seeds do. The 0.75 in the table is one run, not the average.
 
 Correction 2026-12-23: evaluation seed 0 reset to the scenes of the demonstrations (94 of its 100 episodes matched one), so the table uses seeds 1 to 4. With all 5 seeds the three learned rows read 0.05, 0.14 and 0.77. The scaling figure was scored on seed 0; `ACTLite` has since been re-run on fresh scenes at every size (key point above) ([details](docs/DETAILS.md#corrections)).
 
@@ -37,7 +37,7 @@ cd so-arm100-il
 python3 -m venv .venv && . .venv/bin/activate                                    # first time only
 pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu  # first time only
 pip install -r requirements.txt && pip install -e ".[dev]"                       # first time only
-python -m pytest tests             # 96 passed, 1 skipped in ~20 s (the skip needs the recorded demonstrations), including a record-train-evaluate smoke
+python -m pytest tests             # 97 passed, 1 skipped in ~20 s (the skip needs the recorded demonstrations), including a record-train-evaluate smoke
 ```
 
 Recording, training, evaluation and Docker: [docs/DETAILS.md#reproducing](docs/DETAILS.md#reproducing).

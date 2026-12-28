@@ -1,0 +1,43 @@
+{
+ "chunk": 1,
+ "train_seed": 13,
+ "success": 0.15999999999999998,
+ "per_eval_seed": [
+  0.24,
+  0.24,
+  0.08,
+  0.08
+ ],
+ "train_l1": 0.016211799622260752,
+ "val_l1": 0.026496051042012764,
+ "train_wall_s": 110.46712747300012,
+ "eval_wall_s": 3100.3863223869994,
+ "ckpt_sha256": "2c66d36dbb00ee2f8b589f937312316663e24e388cedb06288d2fdcc34749676",
+ "data_sha256": "2f9620d43cbbe5ac351ece3abb48d5b244ad277704db976bdc82d895d639bd07",
+ "settings": {
+  "task": "lift:red",
+  "physics": "nominal",
+  "demos": 200,
+  "epochs": 30,
+  "batch_size": 64,
+  "lr": 0.001,
+  "eval_seeds": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "episodes_per_seed": 25,
+  "ensemble_m": 0.1,
+  "image": [
+   96,
+   128
+  ],
+  "git_commit": "54aa3232f23da9c13290bf10b2fd41819151ec21",
+  "device": "Tesla T4",
+  "gl_renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "torch": "2.11.0+cu126",
+  "mujoco": "3.13.0",
+  "python": "3.12"
+ }
+}

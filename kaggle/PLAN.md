@@ -112,3 +112,9 @@ Limits to check on Kaggle before the run: 12 h per session, 30 h of GPU per week
 - **The smoke test also showed a limit.** Training seed 99 with chunk 20 lifted 0.66 on the CPU machine and 0.33 on the T4, from
   the same demonstrations and code. So a training seed does not fix the result across machines, and single seeds here
   cannot be compared with the laptop's runs or with slice 11; only averages over seeds can.
+
+## Result
+
+**2026-12-28, all 32 runs finished.** Chunk 1 mean 0.10, chunk 20 mean 0.48, difference +0.38 (95 % interval 0.25 to 0.50), 6 of 16
+chunk-20 runs under 0.4. By the rule: chunking helps in this setup, by at least 0.25. Table and limits:
+[docs/DETAILS.md](../docs/DETAILS.md#16-training-seeds).

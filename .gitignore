@@ -7,5 +7,6 @@ data/
 *.task
 runs/*
 !runs/*.json
+!runs/multiseed/
 out/*
 !out/*.png

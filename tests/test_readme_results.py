@@ -1,4 +1,5 @@
 """README held-out table, real_fit sentence, DAgger numbers and training table match the saved JSONs."""
+import importlib.util
 import json
 import os
 
@@ -163,6 +164,37 @@ def test_chunk_ablation_table_and_rule():
     demo = [_load(f"eval_bc_act_lift_c20_s{s}_demo_scenes.json")["results"]["nominal"]["success_rate"] for s in (0, 1, 2)]
     assert f"score {demo[0]:.2f}, {demo[1]:.2f} and {demo[2]:.2f}, each higher" in FLAT
     assert all(x > rows[20, s]["success"] for s, x in enumerate(demo))
+
+
+def test_16_seed_table_is_rebuilt_from_the_32_runs():
+    spec = importlib.util.spec_from_file_location("merge", os.path.join(ROOT, "kaggle", "merge_multiseed.py"))
+    M = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(M)
+    m = M.merge(M.load(os.path.join(ROOT, "runs", "multiseed", "results")), range(16))
+    assert m == _load("multiseed_table.json") and not m["missing"]
+    section = README[README.index("## 16 training seeds"):README.index("## Chunk-length ablation")]
+    for line in M.table(m).splitlines():
+        if line.startswith("|"):
+            assert line in section, line
+    one, twenty = m["arms"]
+    a, b = one["per_seed"], twenty["per_seed"]
+    for s, (p, q) in enumerate(zip(a, b)):
+        assert f"| {s} | {p:.2f} | {q:.2f} | {q - p:+.2f} |" in section
+    d, (lo, hi) = m["difference"]["mean"], m["difference"]["ci95"]
+    assert m["decision"] == f"chunking helps in this setup, by at least {lo:.2f}"
+    assert f"Difference {d:+.2f}, 95 % interval {lo:.2f} to {hi:.2f}. **By the rule: {m['decision']}.**" in section
+    worse = [(s, p - q) for s, (p, q) in enumerate(zip(a, b)) if q <= p]
+    assert [(s, f"{x:.2f}") for s, x in worse] == [(9, "0.03"), (13, "0.06")]
+    weak, good = [q for q in b if q < 0.4], [q for q in b if q >= 0.4]
+    assert (len(weak), len(good)) == (6, 10)
+    assert f"ten at {min(good):.2f} to {max(good):.2f} and six at {min(weak):.2f} to {max(weak):.2f}" in section
+    front = open(os.path.join(ROOT, "README.md")).read()
+    assert (f"lifts the cube {twenty['mean']:.2f} of the time, averaged over 16 training seeds; the same network with one action "
+            f"reaches {one['mean']:.2f}. The average hides two groups: 10 of the 16 runs reach {min(good):.2f} to {max(good):.2f}, "
+            f"the other 6 stay at {max(weak):.2f} or below.") in front
+    (l1, h1), (l2, h2) = one["ci95"], twenty["ci95"]
+    assert (f"chunk 20 averages {twenty['mean']:.2f} (95 % interval {l2:.2f} to {h2:.2f}), chunk 1 averages {one['mean']:.2f} "
+            f"({l1:.2f} to {h1:.2f}). Difference {d:+.2f} ({lo:.2f} to {hi:.2f})") in front
 
 
 def test_corrections_overlap_and_before_after_table():
