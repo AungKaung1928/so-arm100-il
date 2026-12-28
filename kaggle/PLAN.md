@@ -1,6 +1,6 @@
 # Plan: does chunking help, and how often does a training run fail?
 
-Written before the code and before any run. Status: **prepared, not run**.
+Written before the code and before any run. Changes before the first run are dated at the end.
 
 ## Question
 
@@ -87,3 +87,22 @@ Limits to check on Kaggle before the run: 12 h per session, 30 h of GPU per week
 - Which part of chunking helps. Chunk 20 also changes the loss (20 future steps) and averages overlapping chunks at
   run time, which chunk 1 cannot do.
 - With 16 seeds a bootstrap interval is somewhat too narrow, more so when the runs fall in two groups.
+
+## Changes before the first run
+
+**2026-12-28, before any run of the experiment.** Question, arms, seeds, metric and decision rule are unchanged.
+
+- **Demonstrations: the laptop's own 200 episodes (14,487 frames), as a private Kaggle dataset, instead of recording them
+  again.** An earlier experiment on the same data (slice 11 of `so-arm100-world-model`) found that a Kaggle GPU machine
+  records 14,537 frames: a rounding difference between processors grows after the first contact. The notebook compares the
+  SHA-256 of all states, actions and decoded images with the laptop's and stops if it differs.
+- **Bench correction of 2026-12-28 (`so-arm100-sim` 23fd08a), included in the pinned commit.** It changes the heavy and the
+  small cube. For nominal physics, the only condition here, 485 model arrays were compared before and after the new code:
+  two differ, `geom_rbound` and `dof_length`, by 3.5e-18. The demonstrations were recorded with nominal physics too.
+- **Several notebooks, a few training seeds each.** Both arms of a seed always run in the same notebook, so the paired
+  difference never crosses machines. All 32 runs use one machine type, GPU or CPU.
+- **Smoke test first**, training seed 99, both arms at full length. It is not part of the result. GPU or CPU is chosen by
+  time and free sessions only.
+- **What is already known.** Slice 11 trained this network with chunk 20 on the same demonstrations, 16 training seeds, on
+  Kaggle CPUs: mean 0.46, 7 of 16 runs under 0.4. So the chunk-20 arm is close to a repetition, and its result is
+  not a surprise. The chunk-1 arm over 16 seeds, and the paired difference, are new.

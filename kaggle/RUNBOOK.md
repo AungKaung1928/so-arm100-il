@@ -1,6 +1,6 @@
 # Runbook: 32 training runs on Kaggle
 
-Status: **not run yet**. What it measures and how it is decided: [PLAN.md](PLAN.md).
+Status: smoke test first (2026-12-28), see the end of [PLAN.md](PLAN.md). What it measures and how it is decided: [PLAN.md](PLAN.md).
 
 ## First decide: is it worth it?
 
@@ -29,8 +29,13 @@ If the code changes later, commit it and run `python kaggle/make_notebook.py --r
 1. Open kaggle.com and sign in. The account needs a verified phone number, or GPU and Internet stay grey.
 2. **Create -> New Notebook**, then **File -> Import Notebook**, and upload `kaggle/multiseed.ipynb`.
 3. Right panel, **Session options**: Accelerator **GPU T4 x2** (one GPU is used), or **None** for the CPU session. Internet **on**.
+   **Add Input** -> the private dataset with the laptop's demonstrations (the `data/lift_red` folder as a zip). The notebook
+   checks its SHA-256 and stops at any other data.
 4. **Save Version -> Save & Run All (Commit)**. You can close the browser.
    Do not use the normal "Run All": an idle session is stopped and its files are lost.
+
+Shorter sessions: `python kaggle/make_notebook.py --rev <commit> --train-seeds 0 1 2 3 4 5 6 7 --out part_a.ipynb` writes a
+notebook for some of the seeds. Use the same accelerator for all parts and put all `results` files into one folder before the merge.
 
 ## Look at it after about 30 minutes
 
@@ -68,6 +73,7 @@ The script prints the table and the decision of PLAN.md. It gives no decision wh
 |---|---|---|
 | second cell stops at `git clone` or `pip` | Internet is off | turn it on, run again |
 | `git checkout` fails | the commit is not on GitHub | step 1 of "Before the clicks" |
+| `not the laptop's demonstrations` | the dataset is another recording | attach the right one |
 | `was made with other settings` | another accelerator or another commit than the first session | use the first one again |
 | `attach only the newest output` | two old outputs are attached | remove the older one |
 | `no GL backend` | no renderer works | nothing was computed; keep the log |

@@ -158,3 +158,18 @@ def test_notebook_is_built_from_the_script_and_pins_this_code():
     changed = git("diff", "--name-only", rev, "--", "so_arm100_il", "eval_policy.py", "requirements.txt", "kaggle/multiseed.py",
                   "kaggle/merge_multiseed.py", "kaggle/gl_check.py").stdout.split()
     assert not changed, f"{changed} changed since the notebook's commit: run kaggle/make_notebook.py --rev <new commit>"
+
+
+def test_part_notebook_trains_only_its_seeds_and_checks_the_demonstrations():
+    code = ["".join(c["source"]) for c in make_notebook.build("abc", [8, 9])["cells"] if c["cell_type"] == "code"]
+    assert code[0].startswith("TRAIN_SEEDS = [8, 9]\n") and "*map(str, TRAIN_SEEDS)" in code[-1]
+    check = next(c for c in code if make_notebook.DATA_SHA256 in c)
+    assert code.index(check) < len(code) - 1                    # before the training cell
+    assert not [c for c in code if "_HERE" in c]
+
+
+def test_the_expected_demonstrations_are_the_laptops():
+    data = os.path.join(ROOT, "data", "lift_red")
+    if not os.path.isdir(data):
+        pytest.skip("the demonstrations are not in git")
+    assert R.data_sha256(R.load_dataset(data, R.REPO_ID)) == make_notebook.DATA_SHA256
