@@ -195,7 +195,7 @@ def test_16_seed_table_is_rebuilt_from_the_32_runs():
     (l1, h1), (l2, h2) = one["ci95"], twenty["ci95"]
     for a, l, h in ((twenty, l2, h2), (one, l1, h1)):
         assert (f"| `ACTLite`, chunk {a['chunk']}, 200 demos, 30 epochs | lift success, nominal | {a['mean']:.2f} "
-                f"(95 % interval {l:.2f} to {h:.2f}) | 16 training seeds, 100 fresh scenes per run |") in README
+                f"(95 % interval {l:.2f} to {h:.2f}) | 16 training seeds, 100 fresh scenes per run, Kaggle T4 |") in README
     assert (f"chunk 20 averages {twenty['mean']:.2f} (95 % interval {l2:.2f} to {h2:.2f}), chunk 1 averages {one['mean']:.2f} "
             f"({l1:.2f} to {h1:.2f}). Difference {d:+.2f} ({lo:.3f} to {hi:.3f})") in front
 
