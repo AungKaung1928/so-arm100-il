@@ -181,8 +181,8 @@ def test_16_seed_table_is_rebuilt_from_the_32_runs():
     for s, (p, q) in enumerate(zip(a, b)):
         assert f"| {s} | {p:.2f} | {q:.2f} | {q - p:+.2f} |" in section
     d, (lo, hi) = m["difference"]["mean"], m["difference"]["ci95"]
-    assert m["decision"] == f"chunking helps in this setup, by at least {lo:.2f}"
-    assert f"Difference {d:+.2f}, 95 % interval {lo:.2f} to {hi:.2f}. **By the rule: {m['decision']}.**" in section
+    assert m["decision"] == f"chunking helps in this setup, by at least 0.24" and 0.24 <= lo < 0.25
+    assert f"Difference {d:+.2f}, 95 % interval {lo:.3f} to {hi:.3f}. **By the rule: {m['decision']}.**" in section
     worse = [(s, p - q) for s, (p, q) in enumerate(zip(a, b)) if q <= p]
     assert [(s, f"{x:.2f}") for s, x in worse] == [(9, "0.03"), (13, "0.06")]
     weak, good = [q for q in b if q < 0.4], [q for q in b if q >= 0.4]
@@ -194,7 +194,7 @@ def test_16_seed_table_is_rebuilt_from_the_32_runs():
             f"the other 6 stay at {max(weak):.2f} or below.") in front
     (l1, h1), (l2, h2) = one["ci95"], twenty["ci95"]
     assert (f"chunk 20 averages {twenty['mean']:.2f} (95 % interval {l2:.2f} to {h2:.2f}), chunk 1 averages {one['mean']:.2f} "
-            f"({l1:.2f} to {h1:.2f}). Difference {d:+.2f} ({lo:.2f} to {hi:.2f})") in front
+            f"({l1:.2f} to {h1:.2f}). Difference {d:+.2f} ({lo:.3f} to {hi:.3f})") in front
 
 
 def test_corrections_overlap_and_before_after_table():

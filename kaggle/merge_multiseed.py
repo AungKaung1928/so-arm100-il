@@ -37,7 +37,8 @@ def wilson(k, n, z=1.959964):
 
 def decide(lo, hi):
     if lo > 0.10:
-        return f"chunking helps in this setup, by at least {lo:.2f}"
+        down = math.floor(round(lo * 100, 6)) / 100      # "at least": never round up
+        return f"chunking helps in this setup, by at least {down:.2f}"
     if lo > 0:
         return "chunking helps, the size is uncertain"
     if hi < 0:
@@ -74,7 +75,8 @@ def table(m):
     for a in m["arms"]:
         out.append(f"| {a['chunk']} | {a['n_train_seeds']} | {a['mean']:.2f} | {span(a['ci95'])} | {a['min']:.2f} / {a['max']:.2f} "
                    f"| {a['runs_under_0.4']} of {a['n_train_seeds']} | {span(a['share_ci95'])} |")
-    out += ["", f"Difference: {m['difference']['mean']:+.2f} (95 % interval {span(m['difference']['ci95'])})"]
+    lo, hi = m["difference"]["ci95"]
+    out += ["", f"Difference: {m['difference']['mean']:+.2f} (95 % interval {lo:.3f} to {hi:.3f})"]
     out.append(f"Decision: {m['decision']}" if m["decision"] else
                f"INCOMPLETE, no decision: {len(m['missing'])} runs missing ({' '.join(m['missing'])})")
     return "\n".join(out)

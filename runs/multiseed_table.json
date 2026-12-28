@@ -99,7 +99,7 @@
    0.5031249999999998
   ]
  },
- "decision": "chunking helps in this setup, by at least 0.25",
+ "decision": "chunking helps in this setup, by at least 0.24",
  "settings": {
   "task": "lift:red",
   "physics": "nominal",

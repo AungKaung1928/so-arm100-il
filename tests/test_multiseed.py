@@ -143,6 +143,11 @@ def test_decision_rule(lo, hi, start):
     assert M.decide(lo, hi).startswith(start)
 
 
+def test_at_least_is_rounded_down():
+    assert M.decide(0.2456, 0.5).endswith("at least 0.24")
+    assert M.decide(0.29, 0.5).endswith("at least 0.29")
+
+
 def test_notebook_is_built_from_the_script_and_pins_this_code():
     with open(os.path.join(ROOT, "kaggle", "multiseed.ipynb")) as f:
         nb = json.load(f)

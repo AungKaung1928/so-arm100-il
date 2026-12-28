@@ -115,6 +115,9 @@ Limits to check on Kaggle before the run: 12 h per session, 30 h of GPU per week
 
 ## Result
 
-**2026-12-28, all 32 runs finished.** Chunk 1 mean 0.10, chunk 20 mean 0.48, difference +0.38 (95 % interval 0.25 to 0.50), 6 of 16
-chunk-20 runs under 0.4. By the rule: chunking helps in this setup, by at least 0.25. Table and limits:
+**2026-12-28, all 32 runs finished.** Chunk 1 mean 0.10, chunk 20 mean 0.48, difference +0.38 (95 % interval 0.246 to 0.503), 6 of 16
+chunk-20 runs under 0.4. By the rule: chunking helps in this setup, by at least 0.24. Table and limits:
 [docs/DETAILS.md](../docs/DETAILS.md#16-training-seeds).
+
+The runs used commit 54aa323 (`git_commit` in every result file). After them only the wording of the decision changed: "at least" is
+now rounded down (the lower end is 0.2456; the first text said 0.25). The notebook now pins the commit with that change.

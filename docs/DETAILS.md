@@ -402,7 +402,7 @@ demonstrations. The plan and the decision rule were written before the first run
 | 1 | 16 | 0.10 | 0.07 to 0.14 | 0.01 / 0.26 | 16 of 16 | 0.81 to 1.00 |
 | 20 | 16 | 0.48 | 0.34 to 0.61 | 0.06 / 0.87 | 6 of 16 | 0.18 to 0.61 |
 
-- Difference +0.38, 95 % interval 0.25 to 0.50. **By the rule: chunking helps in this setup, by at least 0.25.**
+- Difference +0.38, 95 % interval 0.246 to 0.503. **By the rule: chunking helps in this setup, by at least 0.24.**
 - Chunk 20 is better for 14 of the 16 seeds. For seeds 9 and 13 it is worse, by 0.03 and 0.06.
 - The chunk-20 runs form two groups: ten at 0.63 to 0.87 and six at 0.06 to 0.32, nothing between. No run sits near the average.
 - The three laptop seeds below gave 0.58 for chunk 20; the average over 16 is lower. Single seeds cannot be compared
