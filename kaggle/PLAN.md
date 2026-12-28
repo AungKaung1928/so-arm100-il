@@ -106,3 +106,9 @@ Limits to check on Kaggle before the run: 12 h per session, 30 h of GPU per week
 - **What is already known.** Slice 11 trained this network with chunk 20 on the same demonstrations, 16 training seeds, on
   Kaggle CPUs: mean 0.46, 7 of 16 runs under 0.4. So the chunk-20 arm is close to a repetition, and its result is
   not a surprise. The chunk-1 arm over 16 seeds, and the paired difference, are new.
+- **Machine chosen by time only: GPU (T4) for all 32 runs, in two notebooks with 8 training seeds each (0-7 and 8-15).** The smoke
+  test took 15 min per run on the T4 (2 min of training, 13 min of evaluation, drawn by the software renderer) and 29 min on
+  the CPU machine (17 and 12 min), where only one session was free.
+- **The smoke test also showed a limit.** Training seed 99 with chunk 20 lifted 0.66 on the CPU machine and 0.33 on the T4, from
+  the same demonstrations and code. So a training seed does not fix the result across machines, and single seeds here
+  cannot be compared with the laptop's runs or with slice 11; only averages over seeds can.

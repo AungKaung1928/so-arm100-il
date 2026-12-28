@@ -1,6 +1,6 @@
 # Runbook: 32 training runs on Kaggle
 
-Status: smoke test first (2026-12-28), see the end of [PLAN.md](PLAN.md). What it measures and how it is decided: [PLAN.md](PLAN.md).
+Status: the 32 runs were started on 2026-12-28 on two T4 sessions, see the end of [PLAN.md](PLAN.md). What it measures and how it is decided: [PLAN.md](PLAN.md).
 
 ## First decide: is it worth it?
 
