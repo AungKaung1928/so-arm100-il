@@ -21,6 +21,8 @@ Same 200 demonstrations, three ways to learn from them, lift on nominal physics,
 
 | method | metric | value | condition |
 |---|---|---|---|
+| `ACTLite`, chunk 20, 200 demos, 30 epochs | lift success, nominal | 0.48 (95 % interval 0.34 to 0.61) | 16 training seeds, 100 fresh scenes per run |
+| `ACTLite`, chunk 1, 200 demos, 30 epochs | lift success, nominal | 0.10 (95 % interval 0.07 to 0.14) | 16 training seeds, 100 fresh scenes per run |
 | `ACTLite`, 200 demos, 30 epochs | lift success, nominal | 0.75 ± 0.03 | 100 ep × 4 seeds, one training seed |
 | `ImagePolicy`, 200 demos, 30 epochs | lift success, nominal | 0.06 ± 0.01 | same protocol |
 | `ImagePolicy` + DAgger, 5 iterations | lift success, nominal | 0.12 ± 0.07 | 200 demos + 100 relabelled rollouts, 5,970 s wall |
