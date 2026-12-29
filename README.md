@@ -18,6 +18,7 @@ Lift on nominal physics, 100 episodes × 4 evaluation seeds, mean ± sd over see
 Training variability of `ACTLite`:
 
 - 16 training seeds, 100 fresh scenes each: chunk 20 averages 0.48 (95 % interval 0.34 to 0.61), chunk 1 averages 0.10 (0.07 to 0.14). Difference +0.38 (0.246 to 0.503), so by the [rule written before the runs](kaggle/PLAN.md#decision-rule) chunking helps in this setup, by at least 0.24 ([all 32 runs](docs/DETAILS.md#16-training-seeds)). They were trained and evaluated on Kaggle (T4 GPU); every other number here comes from a laptop CPU.
+- The same 32 runs with plots and a check of every number, in simple words: [notebook on Kaggle](https://www.kaggle.com/code/kaugmyat/one-action-or-twenty-action-chunking).
 - Earlier laptop runs with 3 training seeds gave 0.58 for chunk 20 and 0.08 for chunk 1 ([table](docs/DETAILS.md#chunk-length-ablation)).
 - Older 20-epoch runs: at 200 demonstrations `ACTLite` spans 0.08 to 0.60 across 6 training seeds on fresh scenes, mean 0.38. The same six networks score 0.12 to 0.92, mean 0.51, on the demonstrations' own scenes ([comparison](docs/DETAILS.md#the-same-six-networks-on-fresh-scenes)).
 - The 20-epoch scaling curve of `ACTLite` on fresh scenes, 6 training seeds per size: mean 0.06, 0.17, 0.22, 0.33, 0.38 for 10, 25, 50, 100, 200 demonstrations, against 0.08, 0.24, 0.30, 0.41, 0.51 on the demonstrations' own scenes ([table](docs/DETAILS.md#the-whole-curve-on-fresh-scenes)).
