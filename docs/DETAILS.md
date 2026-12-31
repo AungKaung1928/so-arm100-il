@@ -338,7 +338,7 @@ not reach it and its 0.93 is the nominal result.
 
 Correction 2026-12-31: `real_fit` is a stated setting, not a servo measured on a real arm. It comes from so-arm100-sim's
 fit to real recordings, and that fit's joint zero offsets do not match the arm pose in the videos of those recordings.
-With likelier offsets, one refit each gives a lower kp (0.44–0.46× on the pick-place data, against the 0.78× used here).
+With likelier offsets, new fits give a lower kp (0.40–0.42× on the pick-place data, against the 0.78× used here).
 The success rates below stay, because they were measured at the stated setting.
 
 Servo setting from a fit to real SO-100 recordings (`real_fit`: kp 0.78×, joint frictionloss 2.5×, from
