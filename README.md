@@ -2,11 +2,11 @@
 
 [![ci](https://github.com/AungKaung1928/so-arm100-il/actions/workflows/ci.yml/badge.svg)](https://github.com/AungKaung1928/so-arm100-il/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-blue)](.github/workflows/ci.yml)
 
-Imitation learning on the [SO-ARM100 MuJoCo bench](https://github.com/AungKaung1928/so-arm100-sim). From the same 200 scripted demonstrations, an ACT-style policy that predicts 20 actions at a time lifts the cube 0.48 of the time, averaged over 16 training seeds; the same network with one action reaches 0.10. The average hides two groups: 10 of the 16 runs reach 0.63 to 0.87, the other 6 stay at 0.32 or below.
+Imitation learning on the [SO-ARM100 MuJoCo bench](https://github.com/AungKaung1928/so-arm100-sim). From the same 200 scripted demonstrations, an ACT-style policy that predicts 20 actions at a time lifts the cube 0.48 of the time, averaged over 16 training seeds; the same network with one action reaches 0.10. The 20-action version also trains on 20 future steps and averages its overlapping predictions while the arm moves (temporal ensembling), so the gain belongs to the whole method, not to the 20 actions alone. The average hides two groups: 10 of the 16 runs reach 0.63 to 0.87, the other 6 stay at 0.32 or below.
 
 <img src="out/scaling_all.png" width="720" alt="Lift success against the number of scripted demonstrations for the state, image and ACT-style models, with single training seeds as faint points">
 
-Lift on nominal physics, 100 episodes × 4 evaluation seeds, mean ± sd over seeds, one training seed each:
+Lift on nominal physics, 100 episodes × 4 evaluation seeds, mean ± sd over seeds, one training seed each. The rows differ in more than the method: `ACTLite` is also a larger network (695,207 parameters, `ImagePolicy` has 104,359), and DAgger used another training seed and 20 epochs per round instead of 30.
 
 | policy | input | output | lift success |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Lift on nominal physics, 100 episodes × 4 evaluation seeds, mean ± sd over see
 
 Training variability of `ACTLite`:
 
-- 16 training seeds, 100 fresh scenes each: chunk 20 averages 0.48 (95 % interval 0.34 to 0.61), chunk 1 averages 0.10 (0.07 to 0.14). Difference +0.38 (0.246 to 0.503), so by the [rule written before the runs](kaggle/PLAN.md#decision-rule) chunking helps in this setup, by at least 0.24 ([all 32 runs](docs/DETAILS.md#16-training-seeds)). They were trained and evaluated on Kaggle (T4 GPU); every other number here comes from a laptop CPU.
+- 16 training seeds, 100 fresh scenes each: chunk 20 averages 0.48 (95 % interval 0.34 to 0.61), chunk 1 averages 0.10 (0.07 to 0.14). Difference +0.38 (0.246 to 0.503), so by the [rule written before the runs](kaggle/PLAN.md#decision-rule) chunking helps in this setup, by at least 0.24 ([all 32 runs](docs/DETAILS.md#16-training-seeds)). Chunking here is three things together: 20 steps in the loss, 20 actions per prediction, and the averaging of overlapping predictions. These runs do not separate them. They were trained and evaluated on Kaggle (T4 GPU); every other number here comes from a laptop CPU.
 - The same 32 runs with plots and a check of every number, in simple words: [notebook on Kaggle](https://www.kaggle.com/code/kaugmyat/one-action-or-twenty-action-chunking).
 - Earlier laptop runs with 3 training seeds gave 0.58 for chunk 20 and 0.08 for chunk 1 ([table](docs/DETAILS.md#chunk-length-ablation)).
 - Older 20-epoch runs: at 200 demonstrations `ACTLite` spans 0.08 to 0.60 across 6 training seeds on fresh scenes, mean 0.38. The same six networks score 0.12 to 0.92, mean 0.51, on the demonstrations' own scenes ([comparison](docs/DETAILS.md#the-same-six-networks-on-fresh-scenes)).
@@ -30,7 +30,7 @@ Held-out physics, the scaling curve and what failed: [docs/DETAILS.md](docs/DETA
 
 ## Quick start
 
-Linux, Python 3.12+ (lerobot; Ubuntu: the `python3-venv` package), CPU only.
+Linux, Python 3.12+ (lerobot; Ubuntu: the `python3-venv` package). No GPU is needed for anything on this page; only the 32 runs above used one (Kaggle T4).
 
 ```bash
 git clone <this repo URL>

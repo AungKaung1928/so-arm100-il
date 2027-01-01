@@ -4,6 +4,8 @@ import json
 import os
 
 from _fresh import fresh, ms as _ms
+from so_arm100_il.models import ACTLite
+from so_arm100_il.policy import LearnedPolicy
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 README = open(os.path.join(ROOT, "docs", "DETAILS.md")).read()
@@ -190,8 +192,14 @@ def test_16_seed_table_is_rebuilt_from_the_32_runs():
     assert f"ten at {min(good):.2f} to {max(good):.2f} and six at {min(weak):.2f} to {max(weak):.2f}" in section
     front = open(os.path.join(ROOT, "README.md")).read()
     assert (f"lifts the cube {twenty['mean']:.2f} of the time, averaged over 16 training seeds; the same network with one action "
-            f"reaches {one['mean']:.2f}. The average hides two groups: 10 of the 16 runs reach {min(good):.2f} to {max(good):.2f}, "
+            f"reaches {one['mean']:.2f}. The 20-action version also trains on 20 future steps and averages its overlapping "
+            "predictions while the arm moves (temporal ensembling), so the gain belongs to the whole method, not to the 20 actions "
+            f"alone. The average hides two groups: 10 of the 16 runs reach {min(good):.2f} to {max(good):.2f}, "
             f"the other 6 stay at {max(weak):.2f} or below.") in front
+    # what the headline names is what the code does: chunk 1 has no ensembler, chunk 20 has one
+    assert LearnedPolicy(ACTLite(chunk=20), None).ens.chunk == 20 and LearnedPolicy(ACTLite(chunk=1), None).ens is None
+    p = _load("policy_latency.json")["policies"]
+    assert f"({p['act']['params']:,} parameters, `ImagePolicy` has {p['image']['params']:,})" in front
     (l1, h1), (l2, h2) = one["ci95"], twenty["ci95"]
     for a, l, h in ((twenty, l2, h2), (one, l1, h1)):
         assert (f"| `ACTLite`, chunk {a['chunk']}, 200 demos, 30 epochs | lift success, nominal | {a['mean']:.2f} "

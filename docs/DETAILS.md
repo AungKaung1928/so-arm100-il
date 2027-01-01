@@ -38,7 +38,7 @@ Same 200 demonstrations, three ways to learn from them, lift on nominal physics,
 
 ### Key points
 
-- **Chunking helps in this setup, and the training seed decides how much.** Same `ACTLite`, same demonstrations, 16 training seeds: chunk 20 lifts 0.48 on average, chunk 1 0.10, and 6 of the 16 chunk-20 runs stay under 0.4 ([all runs](#16-training-seeds)). The published checkpoint's 0.75 is one of the better runs. Closed loop, the single-step `ImagePolicy`'s worst-joint error against the expert grows from 0.11-0.29 rad in the first 10 steps to 1.01-3.73 rad by step 60-150.
+- **Chunking helps in this setup, and the training seed decides how much.** Same `ACTLite`, same demonstrations, 16 training seeds: chunk 20 lifts 0.48 on average, chunk 1 0.10, and 6 of the 16 chunk-20 runs stay under 0.4 ([all runs](#16-training-seeds)). Chunk 20 also trains on 20 future steps and averages its overlapping predictions at run time, so this is the effect of the whole method, not of the chunk length alone. The published checkpoint's 0.75 is one of the better runs. Closed loop, the single-step `ImagePolicy`'s worst-joint error against the expert grows from 0.11-0.29 rad in the first 10 steps to 1.01-3.73 rad by step 60-150.
 - **More demonstrations do not rescue single-step cloning.** The image policy's validation L1 falls fivefold from 10 to 200 episodes (0.181 to 0.036) while its success stays between 0.01 and 0.05, whereas ACT's mean climbs 0.08, 0.24, 0.30, 0.41, 0.51 and has not levelled off at 200.
 - **The training seed is a bigger term than the dataset size.** At 200 episodes ACT's six seeds split into 0.92 / 0.82 / 0.76 and 0.24 / 0.18 / 0.12 with nothing between, so the 0.75 in the tables is one training seed and its ± over evaluation seeds understates the real uncertainty; validation L1 ordered the two groups at 200 episodes but not at 50 (L1 0.142 / 0.190 / 0.235 against success 0.76 / 0.04 / 0.44).
 - **DAgger helps the single-step policy, but little.** 0.06 → 0.12, three of four seeds above BC's best seed (about two standard errors, one training seed each), yet the per-iteration learner success 0.05 / 0.20 / 0.10 / 0.05 / 0.05 does not climb. The two runs also differ in epochs (30 for BC, 20 per DAgger iteration) and training seed (0 and 5).
@@ -60,7 +60,7 @@ proprio vector and a 96x128 front-camera image, and nothing else.
 and the scaling curve for all three models are filled from their JSONs;
 none is typed by hand. Headline: from the same 200 scripted demonstrations
 an ACT-style policy with chunks of 20 actions lifts the cube 0.48 of the time on average over
-16 training seeds, against 0.10 for the same network with one action (expert 0.93).
+16 training seeds, against 0.10 for the same network with one action (expert 0.93). The 20-action policy also averages overlapping predictions.
 In the scaling curve more demonstrations do not help single-step cloning while ACT is still climbing
 at 200. The other tables use one training seed, except the scaling curve (three, six
 for ACT).
@@ -353,7 +353,7 @@ Mean ± std over evaluation seeds 1-4, 100 episodes each. What the table says:
 - **The chunked policy is far ahead.** Same demonstrations, same image
   encoder, same loss: the single-step `ImagePolicy` lifts 0.06 on nominal,
   `ACTLite` 0.75. The networks differ too (104,359 and 695,207 parameters),
-  so this table does not isolate the chunk; the [ablation](#chunk-length-ablation) does. Replaying a recorded episode through the eval env
+  so this table does not isolate the chunk; the [ablation](#chunk-length-ablation) does, together with the averaging of overlapping chunks. Replaying a recorded episode through the eval env
   reproduces the state to 7e-7 and the rendered frame to 2e-4, and on the
   expert's own trajectory the policy's worst-joint error against the
   demonstration is 0.033 rad median, 0.18 at the 95th percentile (77 steps
@@ -413,13 +413,13 @@ demonstrations. The plan and the decision rule were written before the first run
 | 1 | 16 | 0.10 | 0.07 to 0.14 | 0.01 / 0.26 | 16 of 16 | 0.81 to 1.00 |
 | 20 | 16 | 0.48 | 0.34 to 0.61 | 0.06 / 0.87 | 6 of 16 | 0.18 to 0.61 |
 
-- Difference +0.38, 95 % interval 0.246 to 0.503. **By the rule: chunking helps in this setup, by at least 0.24.**
+- Difference +0.38, 95 % interval 0.246 to 0.503. **By the rule: chunking helps in this setup, by at least 0.24.** Chunking means the whole method here, see Limits below.
 - Chunk 20 is better for 14 of the 16 seeds. For seeds 9 and 13 it is worse, by 0.03 and 0.06.
 - The chunk-20 runs form two groups: ten at 0.63 to 0.87 and six at 0.06 to 0.32, nothing between. No run sits near the average.
 - The three laptop seeds below gave 0.58 for chunk 20; the average over 16 is lower. Single seeds cannot be compared
   between the laptop and Kaggle: the same training seed gives another network there.
 - Limits: one task on nominal physics in simulation, one small network, 30 epochs. Chunk 20 also trains on 20 future steps and
-  averages overlapping chunks, and this test does not separate those. With 16 seeds in two groups the intervals are a little too narrow.
+  averages overlapping chunks at run time (temporal ensembling), and this test does not separate those. With 16 seeds in two groups the intervals are a little too narrow.
 
 <details>
 <summary>All 32 runs</summary>
