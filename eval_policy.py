@@ -181,7 +181,7 @@ def main():
     for phys, r in results.items():
         print(f"  {phys:9s} success {r['success_rate']:.3f} +- {r['success_std']:.3f}", flush=True)
     print()
-    print(format_gap_table(results))
+    print(format_gap_table(results).replace("(5 seeds)", f"({a.seeds} seeds)"))   # the pinned bench always prints 5
     if a.out:
         save_json(a.out, {"ckpt": a.ckpt, "task": a.task, "model": model.kind,
                           "episodes": a.episodes, "seeds": a.seeds, "first_seed": a.first_seed,

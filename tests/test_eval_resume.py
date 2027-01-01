@@ -92,3 +92,13 @@ def test_units_with_another_episode_count_are_run_again(tmp_path, monkeypatch):
     go = lambda n: E.run_all("x", "lift:red", ("nominal",), n, 1, {}, parts=str(tmp_path), log=lambda *_: None)
     go(2)
     assert go(3)["nominal"]["steps_mean"] == 10 and len(json.load(open(tmp_path / "nominal_s0.json"))["episodes"]) == 3
+
+
+def test_printed_table_names_the_seeds_of_this_run(tmp_path, monkeypatch, capsys):
+    ckpt = _ckpt(tmp_path)
+    one = {"success_rate": 0.5, "success_std": 0.1, "per_seed": [0.4, 0.5, 0.5, 0.6]}
+    monkeypatch.setattr(E, "run_all", lambda *a, **k: {"nominal": one})
+    monkeypatch.setattr("sys.argv", ["eval_policy.py", "--ckpt", ckpt, "--seeds", "4", "--physics", "nominal"])
+    E.main()
+    out = capsys.readouterr().out
+    assert "+- (4 seeds)" in out and "5 seeds" not in out
