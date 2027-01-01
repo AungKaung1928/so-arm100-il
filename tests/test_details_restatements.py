@@ -38,7 +38,9 @@ def test_16_seed_result_in_the_key_points_and_the_intro():
     expert = _load("expert_lift_bench.json")["cells"]["nominal"]["success_rate"]
     assert (one["chunk"], twenty["chunk"]) == (1, 20)
     _has(f"{n} training seeds: chunk 20 lifts {twenty['mean']:.2f} on average, chunk 1 {one['mean']:.2f}, and {bad} of the {n} "
-         f"chunk-20 runs stay under 0.4 ([all runs](#{n}-training-seeds)). The published checkpoint's {act:.2f} is one",
+         f"chunk-20 runs stay under 0.4 ([all runs](#{n}-training-seeds)). Chunk 20 also trains on 20 future steps and averages its "
+         "overlapping predictions at run time, so this is the effect of the whole method, not of the chunk length alone. "
+         f"The published checkpoint's {act:.2f} is one",
          f"chunks of 20 actions lifts the cube {twenty['mean']:.2f} of the time on average over {n} training seeds, "
          f"against {one['mean']:.2f} for the same network with one action (expert {expert:.2f}).")
 
